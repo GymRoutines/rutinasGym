@@ -78,6 +78,13 @@
         input[type="number"] {
             -moz-appearance: textfield;
         }
+        @keyframes timerFlash {
+            0%, 100% { background-color: #09090b; border-color: #10b981; }
+            50% { background-color: rgba(16, 185, 129, 0.35); border-color: #34d399; }
+        }
+        .timer-flash {
+            animation: timerFlash 0.6s ease-in-out 4;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col pb-12">
@@ -128,14 +135,23 @@
                         <button id="timer-reset" class="w-8 h-8 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-300 flex items-center justify-center transition-colors" title="Reiniciar">
                             <i class="fa-solid fa-rotate-right text-xs"></i>
                         </button>
+                        <button id="btn-wake-lock" class="w-8 h-8 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-400 flex items-center justify-center transition-colors" title="Mantener pantalla encendida">
+                            <i class="fa-solid fa-lightbulb text-xs"></i>
+                        </button>
                     </div>
                 </div>
-                <div class="flex items-center gap-1">
+                <div class="flex flex-wrap items-center gap-1">
                     <button data-time="60" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">60s</button>
                     <button data-time="90" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand/20 text-brand-light border border-brand/40 transition-colors">90s</button>
                     <button data-time="120" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">120s</button>
                     <button data-time="180" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">180s</button>
-                    <button id="timer-auto-toggle" class="ml-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors" title="Iniciar temporizador al marcar serie">
+                    <select id="timer-sound-select" class="bg-surface-800 border border-surface-700 text-zinc-300 text-[10px] font-semibold rounded-lg px-1.5 py-1 focus:outline-none" title="Sonido del temporizador">
+                        <option value="acorde">Tono 1</option>
+                        <option value="doble">Doble</option>
+                        <option value="suave">Suave</option>
+                    </select>
+                    <button id="timer-test-sound" class="px-1.5 py-1 rounded-lg text-[10px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300" title="Probar sonido"><i class="fa-solid fa-volume-high"></i></button>
+                    <button id="timer-auto-toggle" class="ml-0.5 px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors" title="Iniciar temporizador al marcar serie">
                         <i class="fa-solid fa-bolt mr-0.5"></i>Auto
                     </button>
                 </div>
@@ -164,9 +180,14 @@
                 <div>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-brand-light">Día de Entrenamiento</span>
                     <h2 id="day-title" class="text-xl font-extrabold text-white mt-0.5">LUNES – PECHO + BÍCEPS A</h2>
-                    <button id="btn-copy-last-session" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] font-semibold text-zinc-200 transition-colors">
-                        <i class="fa-solid fa-copy text-brand-light"></i> Copiar última sesión
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2 mt-2">
+                        <button id="btn-copy-last-session" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] font-semibold text-zinc-200 transition-colors">
+                            <i class="fa-solid fa-copy text-brand-light"></i> Copiar última sesión
+                        </button>
+                        <span id="session-duration-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface-950 border border-surface-800 text-[11px] font-mono font-semibold text-zinc-300">
+                            <i class="fa-regular fa-clock text-emerald-400"></i> <span id="session-duration-text">00:00</span>
+                        </span>
+                    </div>
                 </div>
                 <div class="flex items-center gap-4 bg-surface-950/60 px-3.5 py-2 rounded-xl border border-surface-800">
                     <div>
@@ -178,6 +199,22 @@
                         <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Series</p>
                         <p id="current-sets-done" class="text-base font-bold text-white">0 / 0</p>
                     </div>
+                </div>
+            </div>
+
+            <!-- Check-in rápido pre-entreno -->
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-zinc-400"><i class="fa-solid fa-heart-pulse text-brand-light mr-1"></i>Check-in pre-entreno:</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="flex items-center gap-1 text-[11px] text-zinc-300">Energía
+                        <select id="checkin-energy" class="bg-surface-950 border border-surface-700 rounded-lg px-1.5 py-1 text-white text-[11px]"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+                    </label>
+                    <label class="flex items-center gap-1 text-[11px] text-zinc-300">Sueño
+                        <select id="checkin-sleep" class="bg-surface-950 border border-surface-700 rounded-lg px-1.5 py-1 text-white text-[11px]"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+                    </label>
+                    <label class="flex items-center gap-1 text-[11px] text-zinc-300">Molestia
+                        <select id="checkin-pain" class="bg-surface-950 border border-surface-700 rounded-lg px-1.5 py-1 text-white text-[11px]"><option value="">-</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+                    </label>
                 </div>
             </div>
 
@@ -199,11 +236,26 @@
 
         <!-- VIEW 2: HISTORY -->
         <section id="view-history" class="hidden space-y-4 pb-6">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-base font-bold text-white flex items-center gap-2">
                     <i class="fa-solid fa-clock-rotate-left text-brand"></i> Sesiones Guardadas
                 </h2>
-                <span id="total-sessions-count" class="text-xs font-semibold text-zinc-400 bg-surface-900 px-2.5 py-1 rounded-lg border border-surface-800">0 sesiones</span>
+                <div class="flex items-center gap-2">
+                    <button id="btn-compare-sessions" class="px-2.5 py-1 rounded-lg bg-surface-900 hover:bg-surface-800 border border-surface-700 text-xs font-semibold text-brand-light">
+                        <i class="fa-solid fa-code-compare mr-1"></i>Comparar
+                    </button>
+                    <span id="total-sessions-count" class="text-xs font-semibold text-zinc-400 bg-surface-900 px-2.5 py-1 rounded-lg border border-surface-800">0 sesiones</span>
+                </div>
+            </div>
+            <!-- Resumen mensual y racha -->
+            <div id="monthly-streak-card" class="grid grid-cols-3 gap-2"></div>
+            <!-- Calendario visual (mapa de calor mensual) -->
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-white uppercase tracking-wider"><i class="fa-regular fa-calendar-check text-emerald-400 mr-1.5"></i>Constancia del Mes</h3>
+                    <span id="heatmap-month-label" class="text-[11px] text-zinc-400"></span>
+                </div>
+                <div id="heatmap-grid" class="grid grid-cols-7 gap-1 text-center text-[10px]"></div>
             </div>
             <div id="history-list" class="space-y-3">
                 <!-- Rendered via JS -->
@@ -212,50 +264,65 @@
 
         <!-- VIEW 3: MEASUREMENTS -->
         <section id="view-measurements" class="hidden space-y-4 pb-6">
+            <!-- Seguimiento de Peso Corporal (kg) -->
             <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-3">
                 <div>
                     <h2 class="text-base font-bold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-ruler-combined text-brand"></i> Medidas Corporales (cm)
+                        <i class="fa-solid fa-weight-scale text-brand"></i> Peso Corporal (kg)
                     </h2>
-                    <p class="text-xs text-zinc-400">Registra tus medidas en centímetros para seguir tu evolución física.</p>
+                    <p class="text-xs text-zinc-400">Registra tu peso en ayunas para ver tu tendencia.</p>
                 </div>
-                <div id="measurement-inputs-grid" class="grid grid-cols-2 gap-2.5">
-                    <!-- Populated via JS -->
+                <div class="flex gap-2">
+                    <input id="bodyweight-input" type="number" step="0.1" min="0" inputmode="decimal" placeholder="Ej: 74.5"
+                        class="flex-1 bg-surface-950 border border-surface-800 focus:border-brand rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none">
+                    <button id="btn-save-bodyweight" class="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs transition-all">
+                        Guardar
+                    </button>
                 </div>
-                <input id="meas-note" type="text" placeholder="Nota opcional (ej: en ayunas, post-entreno...)"
-                    class="w-full bg-surface-950 border border-surface-800 focus:border-brand/60 rounded-xl px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none">
-                <button id="btn-save-measurements" class="w-full py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-floppy-disk"></i> Guardar Medidas
-                </button>
-            </div>
-
-            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <h3 class="text-sm font-bold text-white">Evolución de Medida</h3>
-                    <select id="meas-chart-select" class="bg-surface-950 border border-surface-700 text-white text-xs rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brand">
-                        <!-- Populated via JS -->
-                    </select>
-                </div>
-                <div class="relative h-56 w-full bg-surface-950/50 rounded-xl p-2 border border-surface-800">
-                    <canvas id="measurement-chart"></canvas>
-                    <div id="meas-chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-zinc-500 text-xs text-center p-4">
-                        <i class="fa-solid fa-ruler text-2xl mb-2 opacity-40"></i>
-                        Aún no hay registros para esta medida.
+                <div class="relative h-44 w-full bg-surface-950/50 rounded-xl p-2 border border-surface-800">
+                    <canvas id="bodyweight-chart"></canvas>
+                    <div id="bw-chart-empty" class="hidden absolute inset-0 flex items-center justify-center text-zinc-500 text-xs">
+                        Aún no hay registros de peso corporal.
                     </div>
                 </div>
             </div>
 
-            <div class="space-y-2.5">
-                <div class="flex items-center justify-between px-1">
-                    <h3 class="text-sm font-bold text-white">Historial de Medidas</h3>
-                    <span id="meas-history-count" class="text-xs font-semibold text-zinc-400 bg-surface-900 px-2.5 py-1 rounded-lg border border-surface-800">0 registros</span>
+            <!-- Registro de Medidas Corporales (cm) -->
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-3">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-ruler-combined text-brand"></i> Registrar Medidas (cm)
+                    </h2>
+                    <p class="text-xs text-zinc-400">Ingresa las que quieras medir hoy (en cm).</p>
                 </div>
-                <div id="meas-history-list" class="space-y-2.5"></div>
+                <div id="measurement-inputs-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                <input id="meas-note" type="text" placeholder="Nota opcional (ej: en ayunas, post entreno...)"
+                    class="w-full bg-surface-950 border border-surface-800 focus:border-brand rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none">
+                <button id="btn-save-measurements" class="w-full py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs transition-all">
+                    <i class="fa-solid fa-floppy-disk mr-1"></i> Guardar Medidas
+                </button>
             </div>
-        </section>
 
-        <!-- VIEW 4: PROGRESS BY DAY & BACKUP -->
-        <section id="view-progress" class="hidden space-y-5 pb-6">
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-3">
+                <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-calculator text-amber-400"></i> Calculadora 1RM y Porcentajes
+                </h2>
+                <div class="flex gap-2">
+                    <input id="calc-1rm-weight" type="number" step="0.5" min="0" inputmode="decimal" placeholder="Peso (kg)" class="flex-1 bg-surface-950 border border-surface-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    <input id="calc-1rm-reps" type="number" min="1" max="30" inputmode="numeric" placeholder="Reps" class="w-24 bg-surface-950 border border-surface-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                    <button id="btn-calc-1rm" class="px-3 py-2 rounded-xl bg-brand hover:bg-brand-hover text-white text-xs font-bold">Calcular</button>
+                </div>
+                <div id="calc-1rm-result" class="text-xs text-zinc-400"></div>
+            </div>
+
+            <!-- Salón de la Fama (PRs históricos) -->
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-2.5">
+                <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-amber-400"></i> Salón de la Fama (PRs Históricos)
+                </h2>
+                <div id="pr-hall-of-fame" class="space-y-1.5 max-h-60 overflow-y-auto text-xs"></div>
+            </div>
+
             <div class="space-y-3">
                 <div>
                     <h2 class="text-base font-bold text-white flex items-center gap-2">
@@ -270,31 +337,33 @@
                 </div>
 
                 <!-- All Charts for Selected Day -->
-                <div id="day-progress-charts" class="space-y-3">
-                    <!-- Rendered via JS -->
-                </div>
-            </div>
+                <div id="day-progress-charts" class="space-y-4"></div>
 
-            <!-- Backup & Data Management Card -->
-            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-4">
-                <div>
-                    <h2 class="text-base font-bold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-shield-halved text-brand"></i> Respaldo y Datos Locales
-                    </h2>
-                    <p class="text-xs text-zinc-400 mt-1">
-                        Tus entrenamientos y medidas se guardan en este navegador. Exporta un archivo JSON para respaldar o transferir tu progreso.
-                    </p>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <button id="btn-export-json" class="py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
                         <i class="fa-solid fa-download"></i> Exportar JSON
+                    </button>
+
+                    <button id="btn-export-csv" class="py-3 px-4 rounded-xl bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-file-csv"></i> Exportar CSV
                     </button>
 
                     <label class="py-3 px-4 rounded-xl bg-brand/20 hover:bg-brand/30 border border-brand/40 text-brand-light font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-upload"></i> Importar JSON
                         <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
                     </label>
+                </div>
+
+                <!-- Color de acento -->
+                <div class="pt-3 border-t border-surface-800 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs text-zinc-400 font-semibold">Color de la app:</span>
+                    <div class="flex items-center gap-1.5">
+                        <button data-accent="#8b5cf6" class="accent-btn w-6 h-6 rounded-full bg-violet-500 border-2 border-white" title="Morado"></button>
+                        <button data-accent="#3b82f6" class="accent-btn w-6 h-6 rounded-full bg-blue-500 border-2 border-transparent" title="Azul"></button>
+                        <button data-accent="#10b981" class="accent-btn w-6 h-6 rounded-full bg-emerald-500 border-2 border-transparent" title="Esmeralda"></button>
+                        <button data-accent="#ef4444" class="accent-btn w-6 h-6 rounded-full bg-red-500 border-2 border-transparent" title="Rojo"></button>
+                        <button data-accent="#f59e0b" class="accent-btn w-6 h-6 rounded-full bg-amber-500 border-2 border-transparent" title="Ámbar"></button>
+                    </div>
                 </div>
 
                 <div class="pt-3 border-t border-surface-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -340,6 +409,9 @@
         const STORAGE_KEY_DAY = 'progreso_gym_rutina2_current_day';
         const STORAGE_KEY_MEASUREMENTS = 'progreso_gym_rutina2_measurements';
         const STORAGE_KEY_ORDER = 'progreso_gym_rutina2_order';
+        const STORAGE_KEY_BODYWEIGHT = 'progreso_gym_rutina2_bodyweight';
+        const STORAGE_KEY_EX_META = 'progreso_gym_rutina2_ex_meta';
+        const STORAGE_KEY_THEME = 'progreso_gym_rutina2_theme';
         const MEASUREMENT_FIELDS = [
             { key: 'cuello', label: 'Cuello (cm)' },
             { key: 'hombros', label: 'Hombros (cm)' },
@@ -502,17 +574,38 @@
         let currentDraft = {};
         let savedSessions = [];
         let savedMeasurements = [];
+        let savedBodyweight = [];
+        let exMeta = {};
         let customOrder = {};
         let dayChartInstances = [];
         let measChartInstance = null;
+        let bwChartInstance = null;
+        let totalVolChartInstance = null;
         let draftBadgeTimer = null;
+        let sessionStartTime = null;
+        let sessionDurationTimer = null;
+        let wakeLockSentinel = null;
+        let lastUndoSnapshot = null;
+        let collapsedExercises = {};
+        let substitutedExercises = {};
 
-        const draftBadge = document.getElementById('draft-badge');
+        // DOM References
+        const exercisesContainer = document.getElementById('exercises-container');
         const dayTabsEl = document.getElementById('day-tabs');
         const dayTitleEl = document.getElementById('day-title');
         const currentVolumeEl = document.getElementById('current-volume');
         const currentSetsDoneEl = document.getElementById('current-sets-done');
-        const exercisesContainer = document.getElementById('exercises-container');
+        const draftBadge = document.getElementById('draft-badge');
+        const viewWorkout = document.getElementById('view-workout');
+        const viewHistory = document.getElementById('view-history');
+        const viewMeasurements = document.getElementById('view-measurements');
+        const viewProgress = document.getElementById('view-progress');
+        const tabWorkout = document.getElementById('tab-workout');
+        const tabHistory = document.getElementById('tab-history');
+        const tabMeasurements = document.getElementById('tab-measurements');
+        const tabProgress = document.getElementById('tab-progress');
+        const activeTabClass = 'px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all bg-brand text-white shadow-sm flex items-center justify-center gap-1';
+        const inactiveTabClass = 'px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all text-zinc-400 hover:text-white flex items-center justify-center gap-1';
 
         function loadFromStorage() {
             try {
@@ -545,6 +638,20 @@
             } catch (e) {
                 customOrder = {};
             }
+
+            try {
+                const rawBw = localStorage.getItem(STORAGE_KEY_BODYWEIGHT);
+                savedBodyweight = rawBw ? JSON.parse(rawBw) : [];
+                if (!Array.isArray(savedBodyweight)) savedBodyweight = [];
+            } catch (e) { savedBodyweight = []; }
+
+            try {
+                const rawMeta = localStorage.getItem(STORAGE_KEY_EX_META);
+                exMeta = rawMeta ? JSON.parse(rawMeta) : {};
+            } catch (e) { exMeta = {}; }
+
+            const savedAccent = localStorage.getItem(STORAGE_KEY_THEME);
+            if (savedAccent) applyAccentColor(savedAccent);
 
             const savedDay = localStorage.getItem(STORAGE_KEY_DAY);
             if (savedDay && ROUTINE.some(d => d.id === savedDay)) {
@@ -585,6 +692,56 @@
             try {
                 localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(customOrder));
             } catch (e) {}
+        }
+
+        function saveExMeta() {
+            try { localStorage.setItem(STORAGE_KEY_EX_META, JSON.stringify(exMeta)); } catch (e) {}
+        }
+
+        function saveBodyweightToStorage() {
+            try { localStorage.setItem(STORAGE_KEY_BODYWEIGHT, JSON.stringify(savedBodyweight)); } catch (e) {}
+        }
+
+        function applyAccentColor(hex) {
+            try {
+                localStorage.setItem(STORAGE_KEY_THEME, hex);
+                document.querySelectorAll('.bg-brand').forEach(el => { el.style.backgroundColor = hex; });
+                document.querySelectorAll('.text-brand, .text-brand-light').forEach(el => { el.style.color = hex; });
+            } catch (e) {}
+        }
+
+        document.querySelectorAll('.accent-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.accent-btn').forEach(b => b.classList.replace('border-white', 'border-transparent'));
+                btn.classList.replace('border-transparent', 'border-white');
+                applyAccentColor(btn.dataset.accent);
+                showToast('Color actualizado');
+            });
+        });
+
+        function formatDuration(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function ensureSessionTimerStarted() {
+            if (sessionStartTime) return;
+            sessionStartTime = Date.now();
+            clearInterval(sessionDurationTimer);
+            sessionDurationTimer = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
+                const el = document.getElementById('session-duration-text');
+                if (el) el.textContent = formatDuration(elapsed);
+            }, 1000);
+        }
+
+        function resetSessionTimer() {
+            clearInterval(sessionDurationTimer);
+            sessionDurationTimer = null;
+            sessionStartTime = null;
+            const el = document.getElementById('session-duration-text');
+            if (el) el.textContent = '00:00';
         }
 
         function getOrderedExercises(dayId, group) {
@@ -915,6 +1072,7 @@
                     currentDraft[currentDayId][exName].sets[setIdx].done = isDone;
                     const row = e.target.closest('.set-row');
                     if (isDone) {
+                        ensureSessionTimerStarted();
                         row.classList.add('set-row-completed');
                         if (timerAutoStart) {
                             stopTimer();
@@ -981,10 +1139,131 @@
             updateDayStats();
         }
 
+        // Bind global toolbar buttons once
+        document.getElementById('btn-wake-lock')?.addEventListener('click', async () => {
+            if (!('wakeLock' in navigator)) {
+                showToast('Tu navegador no soporta Wake Lock', true);
+                return;
+            }
+            const wakeBtn = document.getElementById('btn-wake-lock');
+            try {
+                if (wakeLockSentinel) {
+                    await wakeLockSentinel.release();
+                    wakeLockSentinel = null;
+                    wakeBtn.classList.remove('text-amber-300', 'bg-amber-500/20');
+                    showToast('Pantalla normal');
+                } else {
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeBtn.classList.add('text-amber-300', 'bg-amber-500/20');
+                    showToast('Pantalla siempre encendida');
+                }
+            } catch (e) {
+                showToast('No se pudo activar Wake Lock', true);
+            }
+        });
+
+        document.getElementById('timer-test-sound')?.addEventListener('click', () => playTimerAlert());
+
+        document.getElementById('btn-save-bodyweight')?.addEventListener('click', () => {
+            const val = parseFloat(document.getElementById('bodyweight-input').value);
+            if (isNaN(val) || val <= 0) {
+                showToast('Ingresa un peso corporal válido', true);
+                return;
+            }
+            const now = new Date();
+            savedBodyweight.push({
+                id: 'bw_' + Date.now(),
+                date: now.toISOString(),
+                dateLabel: now.toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }),
+                value: val
+            });
+            saveBodyweightToStorage();
+            document.getElementById('bodyweight-input').value = '';
+            renderBodyweightChart();
+            showToast(`Peso registrado: ${val} kg`);
+        });
+
+        document.getElementById('btn-calc-1rm')?.addEventListener('click', () => {
+            const w = parseFloat(document.getElementById('calc-1rm-weight').value);
+            const r = parseInt(document.getElementById('calc-1rm-reps').value, 10);
+            const resEl = document.getElementById('calc-1rm-result');
+            if (!w || !r) { resEl.innerHTML = '<span class="text-rose-400">Ingresa peso y repeticiones.</span>'; return; }
+            const rm = calcEpley1RM(w, r);
+            resEl.innerHTML = `
+                <p class="text-white font-bold mb-1.5">1RM estimado: <span class="text-amber-300">${rm} kg</span></p>
+                <div class="grid grid-cols-4 gap-1.5 text-center">
+                    <div class="bg-surface-950 border border-surface-800 rounded-lg p-1.5"><div class="text-[10px] text-zinc-500">60%</div><div class="font-bold text-white">${(rm * 0.6).toFixed(1)}</div></div>
+                    <div class="bg-surface-950 border border-surface-800 rounded-lg p-1.5"><div class="text-[10px] text-zinc-500">70%</div><div class="font-bold text-white">${(rm * 0.7).toFixed(1)}</div></div>
+                    <div class="bg-surface-950 border border-surface-800 rounded-lg p-1.5"><div class="text-[10px] text-zinc-500">80%</div><div class="font-bold text-white">${(rm * 0.8).toFixed(1)}</div></div>
+                    <div class="bg-surface-950 border border-surface-800 rounded-lg p-1.5"><div class="text-[10px] text-zinc-500">90%</div><div class="font-bold text-white">${(rm * 0.9).toFixed(1)}</div></div>
+                </div>
+            `;
+        });
+
+        document.getElementById('btn-export-csv')?.addEventListener('click', () => {
+            const rows = [['Fecha', 'Dia', 'Ejercicio', 'Serie', 'Peso_kg', 'Reps', 'RIR', 'Volumen']];
+            savedSessions.forEach(ses => {
+                const dateStr = new Date(ses.date).toLocaleDateString('es-CL');
+                (ses.exercises || []).forEach(ex => {
+                    (ex.sets || []).forEach((st, i) => {
+                        const w = parseFloat(st.weight) || 0;
+                        const r = parseInt(st.reps, 10) || 0;
+                        rows.push([dateStr, `"${ses.dayName || ses.dayId}"`, `"${ex.name}"`, i + 1, w, r, st.rpe || '', w * r]);
+                    });
+                });
+            });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `progreso_gym_rutina2_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('CSV exportado para Excel');
+        });
+
+        document.getElementById('btn-compare-sessions')?.addEventListener('click', () => {
+            if (savedSessions.length < 2) {
+                showToast('Necesitas al menos 2 sesiones guardadas para comparar', true);
+                return;
+            }
+            const s1 = savedSessions[0];
+            const s2 = savedSessions[1];
+            const diffVol = (s1.totalVolume || 0) - (s2.totalVolume || 0);
+            const body = `
+                <div class="grid grid-cols-2 gap-2 text-xs mb-2">
+                    <div class="p-2 rounded-xl bg-surface-950 border border-surface-800">
+                        <p class="font-bold text-white">${s1.dayName}</p>
+                        <p class="text-zinc-400">${new Date(s1.date).toLocaleDateString('es-CL')}</p>
+                        <p class="text-emerald-400 font-bold mt-1">${(s1.totalVolume || 0).toLocaleString('es-CL')} kg</p>
+                    </div>
+                    <div class="p-2 rounded-xl bg-surface-950 border border-surface-800">
+                        <p class="font-bold text-white">${s2.dayName}</p>
+                        <p class="text-zinc-400">${new Date(s2.date).toLocaleDateString('es-CL')}</p>
+                        <p class="text-emerald-400 font-bold mt-1">${(s2.totalVolume || 0).toLocaleString('es-CL')} kg</p>
+                    </div>
+                </div>
+                <p class="text-xs text-center font-semibold ${diffVol >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                    Diferencia de volumen: ${diffVol >= 0 ? '+' : ''}${diffVol.toLocaleString('es-CL')} kg
+                </p>
+            `;
+            openModal('Comparar últimas 2 sesiones', body, `<button id="modal-close-cmp" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">Cerrar</button>`);
+            document.getElementById('modal-close-cmp').onclick = closeModal;
+        });
+
         document.getElementById('btn-save-session').addEventListener('click', () => {
             const day = ROUTINE.find(d => d.id === currentDayId);
             let totalVolume = 0;
             const exercisesPayload = [];
+            const durationSec = sessionStartTime ? Math.floor((Date.now() - sessionStartTime) / 1000) : 0;
+            const checkin = {
+                energy: document.getElementById('checkin-energy')?.value || '',
+                sleep: document.getElementById('checkin-sleep')?.value || '',
+                pain: document.getElementById('checkin-pain')?.value || ''
+            };
 
             day.groups.forEach(group => {
                 group.exercises.forEach(ex => {
@@ -1021,6 +1300,8 @@
                 dayId: day.id,
                 dayName: day.fullName,
                 totalVolume,
+                durationSec,
+                checkin,
                 exercises: exercisesPayload
             };
 
@@ -1028,11 +1309,23 @@
             saveSessionsToStorage();
             delete currentDraft[currentDayId];
             saveDraftToStorage();
+            resetSessionTimer();
 
             renderExercises();
             renderHistory();
             renderProgressByDay();
             showToast(`¡Sesión guardada! (${totalVolume.toLocaleString('es-CL')} kg)`);
+
+            const summaryText = `✅ Entrenamiento completado\n📅 ${day.fullName}\n🏋️ Volumen: ${totalVolume.toLocaleString('es-CL')} kg\n⏱ Duración: ${formatDuration(durationSec)}`;
+            openModal(
+                '¡Sesión guardada!',
+                `<p class="text-xs text-zinc-300 mb-2">Puedes compartir tu resumen directo por WhatsApp:</p><pre class="bg-surface-950 border border-surface-800 rounded-xl p-3 text-xs text-zinc-200 whitespace-pre-wrap">${summaryText}</pre>`,
+                `
+                    <button id="modal-share-close" class="px-4 py-2 rounded-xl bg-surface-800 text-zinc-300 text-xs font-semibold">Cerrar</button>
+                    <a href="https://wa.me/?text=${encodeURIComponent(summaryText)}" target="_blank" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+                `
+            );
+            document.getElementById('modal-share-close').onclick = closeModal;
         });
 
         document.getElementById('btn-clear-day').addEventListener('click', () => {
@@ -1065,11 +1358,11 @@
             day.groups.forEach(group => {
                 group.exercises.forEach(ex => {
                     const prev = lastSession.exercises.find(e => e.name === ex.name);
-                    if (prev && Array.isArray(prev.sets) && prev.sets.length > 0) {
+                    if (prev && Array.isArray(prev.sets)) {
                         currentDraft[currentDayId][ex.name] = {
                             sets: prev.sets.map(s => ({
-                                weight: s.weight === '' ? '' : String(s.weight),
-                                reps: s.reps === '' ? '' : String(s.reps),
+                                weight: s.weight === '' ? '' : s.weight,
+                                reps: s.reps === '' ? '' : s.reps,
                                 rpe: s.rpe || '',
                                 done: false
                             })),
@@ -1158,73 +1451,12 @@
                         savedSessions = savedSessions.filter(s => s.id !== id);
                         saveSessionsToStorage();
                         renderHistory();
-                        renderExercises();
+                        renderHistoryExtras();
                         renderProgressByDay();
+                        renderProgressExtras();
                         closeModal();
                         showToast('Sesión eliminada');
                     };
-                });
-            });
-        }
-
-        // ==========================================
-        // 6. MEASUREMENTS (CM)
-        // ==========================================
-        function renderMeasurementInputs() {
-            const grid = document.getElementById('measurement-inputs-grid');
-            if (!grid || grid.children.length > 0) return;
-            grid.innerHTML = MEASUREMENT_FIELDS.map(f => `
-                <div>
-                    <label class="block text-[11px] font-medium text-zinc-400 mb-1">${f.label}</label>
-                    <input type="number" step="0.1" min="0" inputmode="decimal" enterkeyhint="next" id="meas-${f.key}" placeholder="cm"
-                        class="w-full bg-surface-950 border border-surface-800 focus:border-brand rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none">
-                </div>
-            `).join('');
-
-            const sel = document.getElementById('meas-chart-select');
-            if (sel && sel.options.length === 0) {
-                sel.innerHTML = MEASUREMENT_FIELDS.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
-                sel.addEventListener('change', renderMeasurementChart);
-            }
-        }
-
-        function renderMeasurementHistory() {
-            const list = document.getElementById('meas-history-list');
-            const count = document.getElementById('meas-history-count');
-            if (!list || !count) return;
-            count.textContent = `${savedMeasurements.length} ${savedMeasurements.length === 1 ? 'registro' : 'registros'}`;
-
-            if (savedMeasurements.length === 0) {
-                list.innerHTML = `<div class="bg-surface-900 border border-surface-800 rounded-2xl p-6 text-center text-xs text-zinc-500">Aún no has registrado medidas corporales.</div>`;
-                return;
-            }
-
-            list.innerHTML = [...savedMeasurements].reverse().map(entry => {
-                const chips = Object.entries(entry.values || {}).map(([k, v]) => {
-                    const meta = MEASUREMENT_FIELDS.find(f => f.key === k);
-                    const name = meta ? meta.label.replace(' (cm)', '') : k;
-                    return `<span class="text-[11px] bg-surface-950 border border-surface-800 rounded-lg px-2 py-1 text-zinc-200"><strong class="text-brand-light">${name}:</strong> ${v} cm</span>`;
-                }).join('');
-                return `
-                    <div class="bg-surface-900 border border-surface-800 rounded-2xl p-3.5 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-white">${entry.dateLabel}</span>
-                            <button data-del-meas="${entry.id}" class="btn-del-meas text-xs text-rose-400 hover:text-rose-300">Eliminar</button>
-                        </div>
-                        <div class="flex flex-wrap gap-1.5">${chips}</div>
-                        ${entry.note ? `<p class="text-[11px] text-zinc-400 italic">${entry.note}</p>` : ''}
-                    </div>
-                `;
-            }).join('');
-
-            list.querySelectorAll('.btn-del-meas').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    savedMeasurements = savedMeasurements.filter(m => m.id !== btn.dataset.delMeas);
-                    saveMeasurementsToStorage();
-                    renderMeasurementHistory();
-                    renderMeasurementChart();
-                    updateStorageStats();
-                    showToast('Medida eliminada');
                 });
             });
         }
@@ -1389,8 +1621,8 @@
                         <p class="text-[11px] text-zinc-400">Meta: ${ex.sets} × ${ex.reps} • ${lastText}</p>
                     </div>
                     ${points.length > 0
-                        ? `<div class="relative h-48 w-full bg-surface-950/50 rounded-xl p-2 border border-surface-800"><canvas id="${canvasId}"></canvas></div>`
-                        : `<div class="py-5 text-center text-xs text-zinc-500 bg-surface-950/40 rounded-xl border border-dashed border-surface-800">Aún no hay registros guardados para este ejercicio en ${day.fullName}.</div>`
+                        ? `<div class="relative h-44 w-full bg-surface-950/50 rounded-xl p-2 border border-surface-800"><canvas id="${canvasId}"></canvas></div>`
+                        : `<div class="text-xs text-zinc-500 italic py-4 text-center bg-surface-950/40 rounded-xl border border-surface-800">Aún no hay sesiones registradas para este ejercicio.</div>`
                     }
                 `;
                 container.appendChild(card);
@@ -1403,24 +1635,22 @@
                             labels: points.map(p => p.label),
                             datasets: [
                                 {
-                                    label: 'Peso Máx (kg)',
+                                    label: 'Peso máx (kg)',
                                     data: points.map(p => p.maxWeight),
-                                    borderColor: '#8b5cf6',
-                                    backgroundColor: 'rgba(139, 92, 246, 0.15)',
-                                    borderWidth: 2.5,
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                                    borderWidth: 2,
                                     tension: 0.3,
-                                    fill: true,
-                                    pointBackgroundColor: '#8b5cf6'
+                                    fill: true
                                 },
                                 {
-                                    label: '1RM Est. (kg)',
+                                    label: '1RM est. (kg)',
                                     data: points.map(p => p.est1RM),
                                     borderColor: '#f59e0b',
                                     borderDash: [4, 4],
                                     borderWidth: 2,
                                     tension: 0.3,
-                                    fill: false,
-                                    pointBackgroundColor: '#f59e0b'
+                                    fill: false
                                 }
                             ]
                         },
@@ -1429,8 +1659,8 @@
                             maintainAspectRatio: false,
                             plugins: { legend: { labels: { color: '#a1a1aa', font: { size: 10 } } } },
                             scales: {
-                                x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
-                                y: { ticks: { color: '#a78bfa', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+                                x: { ticks: { color: '#71717a', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                                y: { ticks: { color: '#34d399', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
                             }
                         }
                     });
@@ -1439,101 +1669,154 @@
             });
         }
 
-        // ==========================================
-        // 8. BACKUP (EXPORT / IMPORT JSON & CLEAR ALL)
-        // ==========================================
-        document.getElementById('btn-export-json').addEventListener('click', () => {
-            const payload = {
-                app: 'Progreso Gym - Rutina 2',
-                exportedAt: new Date().toISOString(),
-                drafts: currentDraft,
-                sessions: savedSessions,
-                measurements: savedMeasurements
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const dateTag = new Date().toISOString().slice(0, 10);
-            a.href = url;
-            a.download = `progreso_gym_rutina2_respaldo_${dateTag}.json`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showToast('Respaldo JSON descargado');
-        });
-
-        document.getElementById('input-import-json').addEventListener('change', (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                try {
-                    const parsed = JSON.parse(ev.target.result);
-                    if (Array.isArray(parsed.sessions)) savedSessions = parsed.sessions;
-                    if (parsed.drafts && typeof parsed.drafts === 'object') currentDraft = parsed.drafts;
-                    if (Array.isArray(parsed.measurements)) savedMeasurements = parsed.measurements;
-                    saveSessionsToStorage();
-                    saveDraftToStorage();
-                    saveMeasurementsToStorage();
-                    renderExercises();
-                    renderHistory();
-                    renderMeasurementHistory();
-                    renderMeasurementChart();
-                    renderProgressByDay();
-                    updateStorageStats();
-                    showToast(`¡Respaldo importado! (${savedSessions.length} sesiones)`);
-                } catch (err) {
-                    showToast('El archivo JSON no es válido', true);
-                } finally {
-                    e.target.value = '';
+        function renderBodyweightChart() {
+            const canvas = document.getElementById('bodyweight-chart');
+            const empty = document.getElementById('bw-chart-empty');
+            if (!canvas || !empty) return;
+            if (savedBodyweight.length === 0) {
+                empty.classList.remove('hidden');
+                if (bwChartInstance) { bwChartInstance.destroy(); bwChartInstance = null; }
+                return;
+            }
+            empty.classList.add('hidden');
+            if (bwChartInstance) bwChartInstance.destroy();
+            bwChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: savedBodyweight.map(b => b.dateLabel),
+                    datasets: [{
+                        label: 'Peso Corporal (kg)',
+                        data: savedBodyweight.map(b => b.value),
+                        borderColor: '#8b5cf6',
+                        backgroundColor: 'rgba(139, 92, 246, 0.15)',
+                        borderWidth: 2.5,
+                        tension: 0.3,
+                        fill: true,
+                        pointBackgroundColor: '#8b5cf6'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#a1a1aa', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { ticks: { color: '#a78bfa', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
                 }
-            };
-            reader.readAsText(file);
-        });
+            });
+        }
 
-        document.getElementById('btn-delete-all').addEventListener('click', () => {
-            openModal(
-                'Borrar todos los datos',
-                '<p class="text-zinc-300">¿Estás seguro de que deseas eliminar <strong>todo tu historial, borradores y medidas</strong>? Te recomendamos exportar un respaldo JSON antes.</p>',
-                `
-                    <button id="modal-cancel-all" class="px-4 py-2 rounded-xl bg-surface-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
-                    <button id="modal-confirm-all" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Sí, borrar todo</button>
-                `
-            );
-            document.getElementById('modal-cancel-all').onclick = closeModal;
-            document.getElementById('modal-confirm-all').onclick = () => {
-                currentDraft = {};
-                savedSessions = [];
-                savedMeasurements = [];
-                localStorage.removeItem(STORAGE_KEY_DRAFTS);
-                localStorage.removeItem(STORAGE_KEY_SESSIONS);
-                localStorage.removeItem(STORAGE_KEY_MEASUREMENTS);
-                updateStorageStats();
-                renderExercises();
-                renderHistory();
-                renderMeasurementHistory();
-                renderMeasurementChart();
-                renderProgressByDay();
-                closeModal();
-                showToast('Todos los datos fueron borrados');
-            };
-        });
+        function renderHistoryExtras() {
+            const card = document.getElementById('monthly-streak-card');
+            const grid = document.getElementById('heatmap-grid');
+            const mLabel = document.getElementById('heatmap-month-label');
+            const now = new Date();
+            const curMonth = now.getMonth();
+            const curYear = now.getFullYear();
+            const monthSessions = savedSessions.filter(s => {
+                const d = new Date(s.date);
+                return d.getMonth() === curMonth && d.getFullYear() === curYear;
+            });
+            const monthVol = monthSessions.reduce((acc, s) => acc + (s.totalVolume || 0), 0);
+            const daysTrainedSet = new Set(monthSessions.map(s => new Date(s.date).getDate()));
+            if (card) {
+                card.innerHTML = `
+                    <div class="bg-surface-900 border border-surface-800 rounded-xl p-2.5 text-center">
+                        <p class="text-[10px] text-zinc-500 uppercase">Sesiones Mes</p>
+                        <p class="text-base font-bold text-white">${monthSessions.length}</p>
+                    </div>
+                    <div class="bg-surface-900 border border-surface-800 rounded-xl p-2.5 text-center">
+                        <p class="text-[10px] text-zinc-500 uppercase">Volumen Mes</p>
+                        <p class="text-base font-bold text-emerald-400">${Math.round(monthVol).toLocaleString('es-CL')}</p>
+                    </div>
+                    <div class="bg-surface-900 border border-surface-800 rounded-xl p-2.5 text-center">
+                        <p class="text-[10px] text-zinc-500 uppercase">Días Activos</p>
+                        <p class="text-base font-bold text-brand-light">${daysTrainedSet.size}</p>
+                    </div>
+                `;
+            }
+            if (mLabel) mLabel.textContent = now.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+            if (grid) {
+                const daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
+                let html = '';
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const trained = daysTrainedSet.has(d);
+                    html += `<div class="py-1 rounded-md font-semibold ${trained ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40' : 'bg-surface-950 text-zinc-500'}">${d}</div>`;
+                }
+                grid.innerHTML = html;
+            }
+        }
 
-        // ==========================================
-        // 9. MAIN TABS & WEB AUDIO REST TIMER
-        // ==========================================
-        const tabWorkout = document.getElementById('tab-workout');
-        const tabHistory = document.getElementById('tab-history');
-        const tabMeasurements = document.getElementById('tab-measurements');
-        const tabProgress = document.getElementById('tab-progress');
-        const viewWorkout = document.getElementById('view-workout');
-        const viewHistory = document.getElementById('view-history');
-        const viewMeasurements = document.getElementById('view-measurements');
-        const viewProgress = document.getElementById('view-progress');
+        function renderProgressExtras() {
+            // Volumen semanal por grupo muscular
+            const muscleEl = document.getElementById('weekly-muscle-volume');
+            if (muscleEl) {
+                const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+                const counts = {};
+                savedSessions.filter(s => new Date(s.date).getTime() >= weekAgo).forEach(ses => {
+                    (ses.exercises || []).forEach(ex => {
+                        const g = ex.group || 'General';
+                        const doneCount = (ex.sets || []).filter(st => st.done).length || (ex.sets || []).length;
+                        counts[g] = (counts[g] || 0) + doneCount;
+                    });
+                });
+                const entries = Object.entries(counts);
+                muscleEl.innerHTML = entries.length > 0
+                    ? entries.map(([g, n]) => `<div class="bg-surface-950 border border-surface-800 rounded-xl p-2 flex justify-between"><span class="text-zinc-300">${g}</span><span class="font-bold text-emerald-400">${n} series</span></div>`).join('')
+                    : `<p class="col-span-full text-zinc-500">Sin sesiones en los últimos 7 días.</p>`;
+            }
 
-        const activeTabClass = 'px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all bg-brand text-white shadow-sm flex items-center justify-center gap-1';
-        const inactiveTabClass = 'px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all text-zinc-400 hover:text-white flex items-center justify-center gap-1';
+            // Gráfico volumen total por sesión
+            const volCanvas = document.getElementById('total-volume-chart');
+            if (volCanvas) {
+                const chron = [...savedSessions].reverse().slice(-15);
+                if (totalVolChartInstance) totalVolChartInstance.destroy();
+                totalVolChartInstance = new Chart(volCanvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: chron.map(s => new Date(s.date).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' })),
+                        datasets: [{
+                            label: 'Volumen Total (kg)',
+                            data: chron.map(s => s.totalVolume || 0),
+                            backgroundColor: 'rgba(16, 185, 129, 0.5)',
+                            borderColor: '#10b981',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: '#a1a1aa', font: { size: 10 } } } },
+                        scales: {
+                            x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { display: false } },
+                            y: { ticks: { color: '#34d399', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                        }
+                    }
+                });
+            }
+
+            // Salón de la Fama PRs
+            const hof = document.getElementById('pr-hall-of-fame');
+            if (hof) {
+                const prs = {};
+                savedSessions.forEach(s => {
+                    (s.exercises || []).forEach(ex => {
+                        const mw = ex.maxWeight || 0;
+                        if (mw > 0 && (!prs[ex.name] || mw > prs[ex.name].weight)) {
+                            let rm = 0;
+                            (ex.sets || []).forEach(st => { const c = calcEpley1RM(st.weight, st.reps); if (c > rm) rm = c; });
+                            prs[ex.name] = { weight: mw, rm };
+                        }
+                    });
+                });
+                const list = Object.entries(prs).sort((a, b) => b[1].weight - a[1].weight);
+                hof.innerHTML = list.length > 0
+                    ? list.map(([name, d]) => `<div class="flex items-center justify-between bg-surface-950 border border-surface-800 rounded-xl px-3 py-2"><span class="text-zinc-200 font-semibold">${name}</span><span class="text-amber-300 font-bold">${d.weight} kg <span class="text-[10px] text-zinc-500">(1RM ${d.rm})</span></span></div>`).join('')
+                    : `<p class="text-zinc-500">Aún no hay PRs registrados.</p>`;
+            }
+        }
 
         function switchMainTab(target) {
             viewWorkout.classList.add('hidden');
@@ -1552,17 +1835,20 @@
                 viewHistory.classList.remove('hidden');
                 tabHistory.className = activeTabClass;
                 renderHistory();
+                renderHistoryExtras();
             } else if (target === 'measurements') {
                 viewMeasurements.classList.remove('hidden');
                 tabMeasurements.className = activeTabClass;
                 renderMeasurementInputs();
                 renderMeasurementHistory();
                 renderMeasurementChart();
+                renderBodyweightChart();
             } else {
                 viewProgress.classList.remove('hidden');
                 tabProgress.className = activeTabClass;
                 renderProgressDayTabs();
                 renderProgressByDay();
+                renderProgressExtras();
                 updateStorageStats();
             }
         }
@@ -1599,9 +1885,13 @@
 
         function playTimerAlert() {
             try {
+                if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                timerDisplay.classList.add('timer-flash');
+                setTimeout(() => timerDisplay.classList.remove('timer-flash'), 2500);
                 const ctx = ensureAudioCtx();
                 if (!ctx) return;
-                const notes = [523.25, 659.25, 783.99];
+                const soundType = document.getElementById('timer-sound-select')?.value || 'acorde';
+                const notes = soundType === 'doble' ? [880, 880] : soundType === 'suave' ? [440] : [523.25, 659.25, 783.99];
                 notes.forEach((freq, i) => {
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
@@ -1694,11 +1984,14 @@
         renderDayTabs();
         renderExercises();
         renderHistory();
+        renderHistoryExtras();
         renderMeasurementInputs();
         renderMeasurementHistory();
         renderMeasurementChart();
+        renderBodyweightChart();
         renderProgressDayTabs();
         renderProgressByDay();
+        renderProgressExtras();
         updateStorageStats();
     </script>
 </body>
