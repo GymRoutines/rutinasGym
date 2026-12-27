@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Progreso Gym - Rutina 5 Días</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            DEFAULT: '#8b5cf6',
+                            hover: '#7c3aed',
+                            light: '#a78bfa',
+                            glow: 'rgba(139, 92, 246, 0.25)'
+                        },
+                        surface: {
+                            950: '#09090b',
+                            900: '#121215',
+                            800: '#1c1c21',
+                            700: '#27272e'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            font-family: 'Inter', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .set-checkbox:checked + div {
+            background-color: #10b981;
+            border-color: #10b981;
+            color: #ffffff;
+        }
+        .set-row-completed {
+            background-color: rgba(16, 185, 129, 0.09);
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+    <!-- Top Header, Navigation Tabs & Sticky Rest Timer Bar -->
+    <header class="sticky top-0 z-40 bg-surface-950/90 backdrop-blur-md border-b border-surface-800">
+        <div class="max-w-3xl mx-auto px-4 py-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-brand/20 border border-brand/40 flex items-center justify-center text-brand">
+                            <i class="fa-solid fa-dumbbell text-base"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight text-white">Progreso Gym</h1>
+                            <p class="text-[11px] font-medium text-brand-light uppercase tracking-wider">Rutina 5 Días • 100% Offline</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Main Tabs Navigation (TOP HEADER) -->
+                <nav class="grid grid-cols-4 bg-surface-900 p-1 rounded-xl border border-surface-800 gap-1">
+                    <button id="tab-workout" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all bg-brand text-white shadow-sm flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-bolt"></i><span class="truncate">Entrenar</span>
+                    </button>
+                    <button id="tab-history" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all text-zinc-400 hover:text-white flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-clock-rotate-left"></i><span class="truncate">Historial</span>
+                    </button>
+                    <button id="tab-measurements" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all text-zinc-400 hover:text-white flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-ruler-combined"></i><span class="truncate">Medidas</span>
+                    </button>
+                    <button id="tab-progress" class="px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all text-zinc-400 hover:text-white flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-chart-line"></i><span class="truncate">Progreso</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Integrated Rest Timer -->
+            <div class="mt-3 bg-surface-900 rounded-xl p-2.5 border border-surface-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div id="timer-display" class="font-mono text-xl font-bold text-white bg-surface-950 px-3 py-1 rounded-lg border border-surface-700 min-w-[78px] text-center transition-colors">
+                        01:30
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button id="timer-toggle" class="w-8 h-8 rounded-lg bg-brand hover:bg-brand-hover text-white flex items-center justify-center transition-colors" title="Iniciar / Pausar">
+                            <i class="fa-solid fa-play text-xs"></i>
+                        </button>
+                        <button id="timer-reset" class="w-8 h-8 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-300 flex items-center justify-center transition-colors" title="Reiniciar">
+                            <i class="fa-solid fa-rotate-right text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button data-time="60" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">60s</button>
+                    <button data-time="90" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand/20 text-brand-light border border-brand/40 transition-colors">90s</button>
+                    <button data-time="120" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">120s</button>
+                    <button data-time="180" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">180s</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-3xl w-full mx-auto px-4 pt-4 flex-1">
+
+        <!-- Local Storage Status Banner -->
+        <div class="mb-3 flex items-center justify-between text-[11px] text-zinc-400 px-1">
+            <span><i class="fa-solid fa-hard-drive text-emerald-400 mr-1"></i> Guardado local activo (sin conexión)</span>
+            <span id="draft-badge" class="hidden text-emerald-400 font-medium"><i class="fa-solid fa-check mr-1"></i> Borrador guardado</span>
+        </div>
+
+        <!-- VIEW 1: WORKOUT -->
+        <section id="view-workout" class="space-y-4">
+            <!-- Day Selector Tabs -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="day-tabs">
+                <!-- Rendered via JS -->
+            </div>
+
+            <!-- Selected Day Summary Card -->
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-brand-light">Día de Entrenamiento</span>
+                    <h2 id="day-title" class="text-xl font-extrabold text-white mt-0.5">LUNES</h2>
+                </div>
+                <div class="flex items-center gap-4 bg-surface-950/60 px-3.5 py-2 rounded-xl border border-surface-800">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Volumen</p>
+                        <p id="current-volume" class="text-base font-bold text-emerald-400">0 kg</p>
+                    </div>
+                    <div class="h-7 w-px bg-surface-800"></div>
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Series</p>
+                        <p id="current-sets-done" class="text-base font-bold text-white">0 / 0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exercises List Container -->
+            <div id="exercises-container" class="space-y-4">
+                <!-- Rendered via JS -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="pt-2 pb-6 flex flex-col sm:flex-row gap-3">
+                <button id="btn-save-session" class="flex-1 py-3.5 px-6 rounded-2xl bg-brand hover:bg-brand-hover active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-brand/20 transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Sesión
+                </button>
+                <button id="btn-clear-day" class="py-3.5 px-5 rounded-2xl bg-surface-900 hover:bg-surface-800 border border-surface-700 text-zinc-300 font-semibold text-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-eraser"></i> Limpiar día
+                </button>
+            </div>
+        </section>
+
+        <!-- VIEW 2: HISTORY -->
+        <section id="view-history" class="hidden space-y-4 pb-6">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-brand"></i> Sesiones Guardadas
+                </h2>
+                <span id="total-sessions-count" class="text-xs font-semibold text-zinc-400 bg-surface-900 px-2.5 py-1 rounded-lg border border-surface-800">0 sesiones</span>
+            </div>
+            <div id="history-list" class="space-y-3">
+                <!-- Rendered via JS -->
+            </div>
+        </section>
+
+        <!-- VIEW 3: MEASUREMENTS -->
+        <section id="view-measurements" class="hidden space-y-4 pb-6">
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-3">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-ruler-combined text-brand"></i> Medidas Corporales (cm)
+                    </h2>
+                    <p class="text-xs text-zinc-400">Registra tus medidas en centímetros para seguir tu evolución física.</p>
+                </div>
+                <div id="measurement-inputs-grid" class="grid grid-cols-2 gap-2.5">
+                    <!-- Populated via JS -->
+                </div>
+                <input id="meas-note" type="text" placeholder="Nota opcional (ej: en ayunas, post-entreno...)"
+                    class="w-full bg-surface-950 border border-surface-800 focus:border-brand/60 rounded-xl px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none">
+                <button id="btn-save-measurements" class="w-full py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Medidas
+                </button>
+            </div>
+
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white">Evolución de Medida</h3>
+                    <select id="meas-chart-select" class="bg-surface-950 border border-surface-700 text-white text-xs rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-brand">
+                        <!-- Populated via JS -->
+                    </select>
+                </div>
+                <div class="relative h-56 w-full bg-surface-950/50 rounded-xl p-2 border border-surface-800">
+                    <canvas id="measurement-chart"></canvas>
+                    <div id="meas-chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-zinc-500 text-xs text-center p-4">
+                        <i class="fa-solid fa-ruler text-2xl mb-2 opacity-40"></i>
+                        Aún no hay registros para esta medida.
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                    <h3 class="text-sm font-bold text-white">Historial de Medidas</h3>
+                    <span id="meas-history-count" class="text-xs font-semibold text-zinc-400 bg-surface-900 px-2.5 py-1 rounded-lg border border-surface-800">0 registros</span>
+                </div>
+                <div id="meas-history-list" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: PROGRESS BY DAY & BACKUP -->
+        <section id="view-progress" class="hidden space-y-5 pb-6">
+            <div class="space-y-3">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-chart-area text-brand"></i> Progreso por Día
+                    </h2>
+                    <p class="text-xs text-zinc-400">Elige un día para ver los gráficos de todos sus ejercicios.</p>
+                </div>
+
+                <!-- Day Selector for Progress -->
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="progress-day-tabs">
+                    <!-- Rendered via JS -->
+                </div>
+
+                <!-- All Charts for Selected Day -->
+                <div id="day-progress-charts" class="space-y-3">
+                    <!-- Rendered via JS -->
+                </div>
+            </div>
+
+            <!-- Backup & Data Management Card -->
+            <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-4">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-brand"></i> Respaldo y Datos Locales
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-1">
+                        Tus entrenamientos y medidas se guardan en este navegador. Exporta un archivo JSON para respaldar o transferir tu progreso.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button id="btn-export-json" class="py-3 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-download"></i> Exportar JSON
+                    </button>
+
+                    <label class="py-3 px-4 rounded-xl bg-brand/20 hover:bg-brand/30 border border-brand/40 text-brand-light font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-upload"></i> Importar JSON
+                        <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
+                    </label>
+                </div>
+
+                <div class="pt-3 border-t border-surface-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-xs text-zinc-500">
+                        <span id="storage-stats">0 sesiones guardadas • Autoguardado activo</span>
+                    </div>
+                    <button id="btn-delete-all" class="py-2.5 px-4 rounded-xl bg-rose-600/15 hover:bg-rose-600/25 border border-rose-500/30 text-rose-400 font-semibold text-xs transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i> Borrar todos los datos
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Custom Modal for Confirmations / Details -->
+    <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div id="modal-content" class="bg-surface-900 border border-surface-700 rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between p-4 border-b border-surface-800">
+                <h3 id="modal-title" class="text-base font-bold text-white">Detalle</h3>
+                <button id="modal-close" class="w-8 h-8 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-300 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-4 overflow-y-auto text-sm text-zinc-300 space-y-3"></div>
+            <div id="modal-footer" class="p-4 border-t border-surface-800 flex justify-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+        <div id="toast-inner" class="bg-surface-800 border border-surface-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2">
+            <i id="toast-icon" class="fa-solid fa-check-circle text-emerald-400"></i>
+            <span id="toast-message">Guardado</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STORAGE KEYS & EXACT 5-DAY ROUTINE
+        // ==========================================
+        const STORAGE_KEY_DRAFTS = 'gym_rutina5dias_drafts_v1';
+        const STORAGE_KEY_SESSIONS = 'gym_rutina5dias_history_v1';
+        const STORAGE_KEY_DAY = 'gym_rutina5dias_active_day_v1';
+        const STORAGE_KEY_MEASUREMENTS = 'gym_rutina5dias_measurements_v1';
+
+        const MEASUREMENT_FIELDS = [
+            { key: 'cuello', label: 'Cuello (cm)' },
+            { key: 'hombros', label: 'Hombros (cm)' },
+            { key: 'pecho', label: 'Pecho (cm)' },
+            { key: 'cintura', label: 'Cintura (cm)' },
+            { key: 'cadera', label: 'Cadera / Glúteo (cm)' },
+            { key: 'brazo_izq', label: 'Brazo Izq (cm)' },
+            { key: 'brazo_der', label: 'Brazo Der (cm)' },
+            { key: 'antebrazo', label: 'Antebrazo (cm)' },
+            { key: 'muslo_izq', label: 'Muslo Izq (cm)' },
+            { key: 'muslo_der', label: 'Muslo Der (cm)' },
+            { key: 'pantorrilla_izq', label: 'Pantorrilla Izq (cm)' },
+            { key: 'pantorrilla_der', label: 'Pantorrilla Der (cm)' }
+        ];
+
+        const ROUTINE = [
+            {
+                id: 'lunes',
+                shortName: 'LUN',
+                fullName: 'LUNES',
+                groups: [
+                    {
+                        name: 'Pecho + Bíceps',
+                        exercises: [
+                            { name: 'Flexiones', sets: 2, reps: '10-12' },
+                            { name: 'Press', sets: 3, reps: '10-12' },
+                            { name: 'Apertura (??)', sets: 2, reps: '12' },
+                            { name: 'Curl bíceps', sets: 3, reps: '10' },
+                            { name: 'Curl martillo', sets: 2, reps: '10' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'martes',
+                shortName: 'MAR',
+                fullName: 'MARTES',
+                groups: [
+                    {
+                        name: 'Piernas + Glúteos',
+                        exercises: [
+                            { name: 'Sentadilla o prensa', sets: 3, reps: '10' },
+                            { name: 'Hip thrust', sets: 4, reps: '10' },
+                            { name: 'Peso muerto rumano', sets: 3, reps: '10' },
+                            { name: 'Extensión de piernas', sets: 2, reps: '12' },
+                            { name: 'Máquina para glúteos', sets: 2, reps: '15' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'miercoles',
+                shortName: 'MIÉ',
+                fullName: 'MIÉRCOLES',
+                groups: [
+                    {
+                        name: 'Espalda + Hombros + Tríceps',
+                        exercises: [
+                            { name: 'Jalón al pecho', sets: 3, reps: '8', tech: 'codo bolsillo' },
+                            { name: 'Remo con barra', sets: 3, reps: '10' },
+                            { name: 'Remo en máquina', sets: 2, reps: '12', tech: 'codo abierto' },
+                            { name: 'Elevaciones laterales', sets: 4, reps: '15' },
+                            { name: 'Press Francés', sets: 3, reps: '10' },
+                            { name: 'Tríceps en polea', sets: 2, reps: '12' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'jueves',
+                shortName: 'JUE',
+                fullName: 'JUEVES',
+                groups: [
+                    {
+                        name: 'Pecho + Bíceps',
+                        exercises: [
+                            { name: 'Press banca o mancuernas', sets: 3, reps: '8' },
+                            { name: 'Press inclinado con mancuernas', sets: 2, reps: '8' },
+                            { name: 'Curl bíceps con barra', sets: 3, reps: '10' },
+                            { name: 'Curl martillo', sets: 2, reps: '10' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'viernes',
+                shortName: 'VIE',
+                fullName: 'VIERNES',
+                groups: [
+                    {
+                        name: 'Full Body / Torso-Pierna',
+                        exercises: [
+                            { name: 'Press o Sentadilla', sets: 2, reps: '10' },
+                            { name: 'Hip Thrust', sets: 4, reps: '10' },
+                            { name: 'Remo con Barra', sets: 2, reps: '12' },
+                            { name: 'Jalón al pecho', sets: 3, reps: '8' },
+                            { name: 'Press militar', sets: 3, reps: '10' },
+                            { name: 'Elevaciones laterales', sets: 3, reps: '15' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 2. APP STATE & LOCALSTORAGE HELPERS
+        // ==========================================
+        let currentDayId = 'lunes';
+        let activeProgressDayId = 'lunes';
+        let currentDraft = {};
+        let savedSessions = [];
+        let savedMeasurements = [];
+        let dayChartInstances = [];
+        let measChartInstance = null;
+        let draftBadgeTimer = null;
+
+        const draftBadge = document.getElementById('draft-badge');
+        const dayTabsEl = document.getElementById('day-tabs');
+        const dayTitleEl = document.getElementById('day-title');
+        const currentVolumeEl = document.getElementById('current-volume');
+        const currentSetsDoneEl = document.getElementById('current-sets-done');
+        const exercisesContainer = document.getElementById('exercises-container');
+
+        function loadFromStorage() {
+            try {
+                const rawDraft = localStorage.getItem(STORAGE_KEY_DRAFTS);
+                currentDraft = rawDraft ? JSON.parse(rawDraft) : {};
+            } catch (e) {
+                currentDraft = {};
+            }
+
+            try {
+                const rawSessions = localStorage.getItem(STORAGE_KEY_SESSIONS);
+                savedSessions = rawSessions ? JSON.parse(rawSessions) : [];
+                if (!Array.isArray(savedSessions)) savedSessions = [];
+                savedSessions.sort((a, b) => new Date(b.date) - new Date(a.date));
+            } catch (e) {
+                savedSessions = [];
+            }
+
+            try {
+                const rawMeas = localStorage.getItem(STORAGE_KEY_MEASUREMENTS);
+                savedMeasurements = rawMeas ? JSON.parse(rawMeas) : [];
+                if (!Array.isArray(savedMeasurements)) savedMeasurements = [];
+            } catch (e) {
+                savedMeasurements = [];
+            }
+
+            const savedDay = localStorage.getItem(STORAGE_KEY_DAY);
+            if (savedDay && ROUTINE.some(d => d.id === savedDay)) {
+                currentDayId = savedDay;
+            }
+        }
+
+        function saveDraftToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_DRAFTS, JSON.stringify(currentDraft));
+                draftBadge.classList.remove('hidden');
+                clearTimeout(draftBadgeTimer);
+                draftBadgeTimer = setTimeout(() => draftBadge.classList.add('hidden'), 1500);
+            } catch (e) {
+                showToast('Error al guardar borrador local', true);
+            }
+        }
+
+        function saveSessionsToStorage() {
+            try {
+                savedSessions.sort((a, b) => new Date(b.date) - new Date(a.date));
+                localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(savedSessions));
+                updateStorageStats();
+            } catch (e) {
+                showToast('Error al guardar historial local', true);
+            }
+        }
+
+        function saveMeasurementsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_MEASUREMENTS, JSON.stringify(savedMeasurements));
+            } catch (e) {
+                showToast('Error al guardar medidas locales', true);
+            }
+        }
+
+        function updateStorageStats() {
+            const el = document.getElementById('storage-stats');
+            if (el) {
+                el.textContent = `${savedSessions.length} ${savedSessions.length === 1 ? 'sesión guardada' : 'sesiones guardadas'} • ${savedMeasurements.length} registros de medidas`;
+            }
+        }
+
+        // ==========================================
+        // 3. HELPER FUNCTIONS
+        // ==========================================
+        function getDraftForExercise(dayId, exName, numSets) {
+            if (!currentDraft[dayId]) currentDraft[dayId] = {};
+            if (!currentDraft[dayId][exName]) {
+                currentDraft[dayId][exName] = {
+                    sets: Array.from({ length: numSets }, () => ({ weight: '', reps: '', done: false })),
+                    notes: ''
+                };
+            }
+            return currentDraft[dayId][exName];
+        }
+
+        function getLastPerformance(exName) {
+            for (const session of savedSessions) {
+                if (!session.exercises) continue;
+                const found = session.exercises.find(e => e.name === exName && e.sets && e.sets.some(s => (Number(s.weight) > 0 || Number(s.reps) > 0)));
+                if (found) {
+                    const validSets = found.sets.filter(s => s.weight !== '' || s.reps !== '');
+                    if (validSets.length > 0) {
+                        const maxWeight = Math.max(...validSets.map(s => Number(s.weight) || 0));
+                        const setsSummary = validSets.map(s => `${s.weight || 0}kg×${s.reps || 0}`).join(', ');
+                        const dateStr = new Date(session.date).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
+                        return { dateStr, maxWeight, setsSummary };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            const msg = document.getElementById('toast-message');
+            msg.textContent = message;
+            icon.className = isError ? 'fa-solid fa-circle-exclamation text-rose-400' : 'fa-solid fa-check-circle text-emerald-400';
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2600);
+        }
+
+        function openModal(title, bodyHtml, footerHtml = '') {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('modal-footer').innerHTML = footerHtml;
+            document.getElementById('modal-overlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+        }
+
+        document.getElementById('modal-close').addEventListener('click', closeModal);
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeModal();
+        });
+
+        // ==========================================
+        // 4. WORKOUT UI RENDERING
+        // ==========================================
+        function renderDayTabs() {
+            dayTabsEl.innerHTML = ROUTINE.map(day => {
+                const active = day.id === currentDayId;
+                return `
+                    <button data-day="${day.id}" class="day-tab flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold tracking-wide transition-all border ${
+                        active
+                            ? 'bg-brand border-brand text-white shadow-lg shadow-brand/20'
+                            : 'bg-surface-900 border-surface-800 text-zinc-400 hover:text-white hover:border-surface-700'
+                    }">
+                        ${day.shortName}
+                    </button>
+                `;
+            }).join('');
+
+            dayTabsEl.querySelectorAll('.day-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    currentDayId = btn.dataset.day;
+                    localStorage.setItem(STORAGE_KEY_DAY, currentDayId);
+                    renderDayTabs();
+                    renderExercises();
+                });
+            });
+        }
+
+        function updateDayStats() {
+            const day = ROUTINE.find(d => d.id === currentDayId);
+            let totalVolume = 0;
+            let setsDone = 0;
+            let totalSets = 0;
+
+            day.groups.forEach(group => {
+                group.exercises.forEach(ex => {
+                    totalSets += ex.sets;
+                    const data = getDraftForExercise(currentDayId, ex.name, ex.sets);
+                    data.sets.forEach(s => {
+                        if (s.done) setsDone++;
+                        const w = parseFloat(s.weight) || 0;
+                        const r = parseInt(s.reps, 10) || 0;
+                        if (w > 0 && r > 0) totalVolume += w * r;
+                    });
+                });
+            });
+
+            currentVolumeEl.textContent = `${totalVolume.toLocaleString('es-CL')} kg`;
+            currentSetsDoneEl.textContent = `${setsDone} / ${totalSets}`;
+        }
+
+        function renderExercises() {
+            const day = ROUTINE.find(d => d.id === currentDayId);
+            dayTitleEl.textContent = day.fullName;
+
+            let html = '';
+            let exCounter = 1;
+
+            day.groups.forEach(group => {
+                html += `
+                    <div class="pt-1">
+                        <h3 class="text-xs font-bold uppercase tracking-widest text-zinc-400 px-1 mb-2.5 flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
+                            ${group.name}
+                        </h3>
+                        <div class="space-y-3">
+                `;
+
+                group.exercises.forEach(ex => {
+                    const draft = getDraftForExercise(currentDayId, ex.name, ex.sets);
+                    const lastPerf = getLastPerformance(ex.name);
+                    const techBadge = ex.tech
+                        ? `<span class="text-[10px] font-semibold bg-brand/20 text-brand-light border border-brand/30 px-2 py-0.5 rounded-md">${ex.tech}</span>`
+                        : '';
+
+                    html += `
+                        <div class="bg-surface-900 border border-surface-800 rounded-2xl p-3.5 space-y-3 shadow-sm">
+                            <div>
+                                <h4 class="text-sm sm:text-base font-bold text-white leading-snug">
+                                    <span class="text-brand-light mr-1">${exCounter}.</span>${ex.name}
+                                </h4>
+                                <div class="flex flex-wrap items-center gap-2 mt-1">
+                                    <span class="text-[11px] font-semibold bg-surface-800 text-zinc-300 px-2 py-0.5 rounded-md">
+                                        ${ex.sets} × ${ex.reps}
+                                    </span>
+                                    ${techBadge}
+                                    ${lastPerf ? `
+                                        <span class="text-[11px] text-brand-light/90 bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-md" title="${lastPerf.setsSummary}">
+                                            <i class="fa-solid fa-clock-rotate-left mr-1"></i>Últ: ${lastPerf.maxWeight > 0 ? lastPerf.maxWeight + 'kg' : ''} (${lastPerf.dateStr})
+                                        </span>
+                                    ` : `
+                                        <span class="text-[11px] text-zinc-500 italic">Sin registro previo</span>
+                                    `}
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-12 gap-2 px-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                                <div class="col-span-2 text-center">Serie</div>
+                                <div class="col-span-4 text-center">Peso (kg)</div>
+                                <div class="col-span-4 text-center">Reps</div>
+                                <div class="col-span-2 text-center">Listo</div>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                ${draft.sets.map((s, idx) => `
+                                    <div class="set-row grid grid-cols-12 gap-2 items-center p-1.5 rounded-xl border border-surface-800 bg-surface-950/60 transition-colors ${s.done ? 'set-row-completed' : ''}">
+                                        <div class="col-span-2 text-center text-xs font-bold text-zinc-400">${idx + 1}</div>
+                                        <div class="col-span-4">
+                                            <input type="number" step="0.5" min="0" inputmode="decimal" enterkeyhint="next" placeholder="0"
+                                                data-ex="${encodeURIComponent(ex.name)}" data-set="${idx}" data-field="weight"
+                                                value="${s.weight}"
+                                                class="set-input w-full bg-surface-900 border border-surface-700 focus:border-brand rounded-lg py-2 px-2 text-center text-sm font-bold text-white focus:outline-none">
+                                        </div>
+                                        <div class="col-span-4">
+                                            <select
+                                                data-ex="${encodeURIComponent(ex.name)}" data-set="${idx}" data-field="reps"
+                                                class="set-input w-full bg-surface-900 border border-surface-700 focus:border-brand rounded-lg py-2 px-1 text-center text-sm font-bold text-white focus:outline-none">
+                                                <option value="">--</option>
+                                                ${Array.from({ length: 50 }, (_, i) => {
+                                                    const val = i + 1;
+                                                    return `<option value="${val}" ${String(s.reps) === String(val) ? 'selected' : ''}>${val}</option>`;
+                                                }).join('')}
+                                            </select>
+                                        </div>
+                                        <div class="col-span-2 flex justify-center">
+                                            <label class="cursor-pointer">
+                                                <input type="checkbox" class="set-checkbox sr-only"
+                                                    data-ex="${encodeURIComponent(ex.name)}" data-set="${idx}"
+                                                    ${s.done ? 'checked' : ''}>
+                                                <div class="w-9 h-9 rounded-lg border-2 border-surface-700 bg-surface-900 flex items-center justify-center text-transparent transition-all">
+                                                    <i class="fa-solid fa-check text-sm"></i>
+                                                </div>
+                                            </label>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            <input type="text" placeholder="Notas (sensaciones, agarre, ajuste...)"
+                                data-ex="${encodeURIComponent(ex.name)}"
+                                value="${(draft.notes || '').replace(/"/g, '&quot;')}"
+                                class="note-input w-full bg-surface-950/50 border border-surface-800 focus:border-brand/60 rounded-xl px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none">
+                        </div>
+                    `;
+                    exCounter++;
+                });
+
+                html += `</div></div>`;
+            });
+
+            exercisesContainer.innerHTML = html;
+
+            exercisesContainer.querySelectorAll('.set-input').forEach(input => {
+                const eventName = input.tagName === 'SELECT' ? 'change' : 'input';
+                input.addEventListener(eventName, (e) => {
+                    const exName = decodeURIComponent(e.target.dataset.ex);
+                    const setIdx = parseInt(e.target.dataset.set, 10);
+                    const field = e.target.dataset.field;
+                    const newVal = e.target.value;
+                    const exDraft = currentDraft[currentDayId][exName];
+                    exDraft.sets[setIdx][field] = newVal;
+
+                    // Si es la primera serie y el campo es reps, preseleccionar las demás vacías
+                    if (field === 'reps' && setIdx === 0 && newVal !== '') {
+                        exDraft.sets.forEach((st, idx) => {
+                            if (idx > 0 && (st.reps === '' || st.reps === null || st.reps === undefined)) {
+                                st.reps = newVal;
+                                const otherSelect = exercisesContainer.querySelector(
+                                    `select[data-ex="${encodeURIComponent(exName)}"][data-set="${idx}"][data-field="reps"]`
+                                );
+                                if (otherSelect) otherSelect.value = newVal;
+                            }
+                        });
+                    }
+
+                    updateDayStats();
+                    saveDraftToStorage();
+                });
+            });
+
+            exercisesContainer.querySelectorAll('.set-checkbox').forEach(chk => {
+                chk.addEventListener('change', (e) => {
+                    const exName = decodeURIComponent(e.target.dataset.ex);
+                    const setIdx = parseInt(e.target.dataset.set, 10);
+                    const isDone = e.target.checked;
+                    currentDraft[currentDayId][exName].sets[setIdx].done = isDone;
+                    const row = e.target.closest('.set-row');
+                    if (isDone) row.classList.add('set-row-completed');
+                    else row.classList.remove('set-row-completed');
+                    updateDayStats();
+                    saveDraftToStorage();
+                });
+            });
+
+            exercisesContainer.querySelectorAll('.note-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const exName = decodeURIComponent(e.target.dataset.ex);
+                    currentDraft[currentDayId][exName].notes = e.target.value;
+                    saveDraftToStorage();
+                });
+            });
+
+            updateDayStats();
+        }
+
+        document.getElementById('btn-save-session').addEventListener('click', () => {
+            const day = ROUTINE.find(d => d.id === currentDayId);
+            let totalVolume = 0;
+            const exercisesPayload = [];
+
+            day.groups.forEach(group => {
+                group.exercises.forEach(ex => {
+                    const draft = getDraftForExercise(currentDayId, ex.name, ex.sets);
+                    let exMaxWeight = 0;
+                    let exVolume = 0;
+                    draft.sets.forEach(s => {
+                        const w = parseFloat(s.weight) || 0;
+                        const r = parseInt(s.reps, 10) || 0;
+                        if (w > exMaxWeight) exMaxWeight = w;
+                        if (w > 0 && r > 0) exVolume += w * r;
+                    });
+                    totalVolume += exVolume;
+                    exercisesPayload.push({
+                        name: ex.name,
+                        group: group.name,
+                        target: `${ex.sets}×${ex.reps}`,
+                        sets: draft.sets.map(s => ({
+                            weight: s.weight === '' ? '' : parseFloat(s.weight),
+                            reps: s.reps === '' ? '' : parseInt(s.reps, 10),
+                            done: !!s.done
+                        })),
+                        notes: (draft.notes || '').trim(),
+                        maxWeight: exMaxWeight,
+                        volume: exVolume
+                    });
+                });
+            });
+
+            const newSession = {
+                id: 'ses_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                date: new Date().toISOString(),
+                dayId: day.id,
+                dayName: day.fullName,
+                totalVolume,
+                exercises: exercisesPayload
+            };
+
+            savedSessions.unshift(newSession);
+            saveSessionsToStorage();
+            delete currentDraft[currentDayId];
+            saveDraftToStorage();
+
+            renderExercises();
+            renderHistory();
+            renderProgressByDay();
+            showToast(`¡Sesión guardada! (${totalVolume.toLocaleString('es-CL')} kg)`);
+        });
+
+        document.getElementById('btn-clear-day').addEventListener('click', () => {
+            openModal(
+                'Limpiar día actual',
+                '<p class="text-zinc-300">¿Deseas borrar todos los datos ingresados en este día? Esto no afectará tus sesiones ya guardadas en el historial.</p>',
+                `
+                    <button id="modal-cancel" class="px-4 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-300 text-xs font-semibold">Cancelar</button>
+                    <button id="modal-confirm-clear" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Sí, limpiar</button>
+                `
+            );
+            document.getElementById('modal-cancel').onclick = closeModal;
+            document.getElementById('modal-confirm-clear').onclick = () => {
+                delete currentDraft[currentDayId];
+                saveDraftToStorage();
+                renderExercises();
+                closeModal();
+                showToast('Campos del día limpiados');
+            };
+        });
+
+        // ==========================================
+        // 5. HISTORY RENDERING
+        // ==========================================
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            document.getElementById('total-sessions-count').textContent = `${savedSessions.length} ${savedSessions.length === 1 ? 'sesión' : 'sesiones'}`;
+
+            if (savedSessions.length === 0) {
+                list.innerHTML = `
+                    <div class="bg-surface-900 border border-surface-800 rounded-2xl p-8 text-center text-zinc-500">
+                        <i class="fa-solid fa-dumbbell text-3xl mb-3 opacity-30"></i>
+                        <p class="text-sm font-medium">Aún no has guardado ninguna sesión.</p>
+                        <p class="text-xs mt-1">Completa tu entrenamiento y presiona "Guardar Sesión".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = savedSessions.map(s => {
+                const d = new Date(s.date);
+                const dateFormatted = d.toLocaleDateString('es-CL', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+                return `
+                    <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-surface-700 transition-colors">
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">${dateFormatted}</p>
+                            <h4 class="text-sm font-bold text-white truncate mt-0.5">${s.dayName}</h4>
+                            <p class="text-xs font-semibold text-emerald-400 mt-1">
+                                <i class="fa-solid fa-weight-hanging mr-1"></i> ${(s.totalVolume || 0).toLocaleString('es-CL')} kg levantados
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <button data-view-id="${s.id}" class="btn-view-session px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-white text-xs font-semibold transition-colors">
+                                Ver
+                            </button>
+                            <button data-del-id="${s.id}" class="btn-del-session w-9 h-9 rounded-xl bg-surface-800 hover:bg-rose-600/20 text-zinc-400 hover:text-rose-400 flex items-center justify-center transition-colors" title="Eliminar sesión">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            list.querySelectorAll('.btn-view-session').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const session = savedSessions.find(x => x.id === btn.dataset.viewId);
+                    if (!session) return;
+                    const dStr = new Date(session.date).toLocaleString('es-CL');
+                    const exHtml = (session.exercises || []).map(ex => {
+                        const setsStr = (ex.sets || []).map((st, i) => `
+                            <span class="inline-block bg-surface-950 border ${st.done ? 'border-emerald-500/40 text-emerald-300' : 'border-surface-800 text-zinc-400'} rounded-lg px-2 py-1 text-[11px] font-mono">
+                                S${i + 1}: ${st.weight || 0}kg × ${st.reps || 0}
+                            </span>
+                        `).join(' ');
+                        return `
+                            <div class="bg-surface-950/60 border border-surface-800 rounded-xl p-3 space-y-1.5">
+                                <div class="flex justify-between items-start gap-2">
+                                    <p class="font-bold text-white text-xs">${ex.name}</p>
+                                    <span class="text-[11px] font-semibold text-emerald-400">${ex.volume || 0} kg</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">${setsStr}</div>
+                                ${ex.notes ? `<p class="text-[11px] text-zinc-400 italic"><i class="fa-regular fa-note-sticky mr-1"></i>${ex.notes}</p>` : ''}
+                            </div>
+                        `;
+                    }).join('');
+                    openModal(
+                        session.dayName,
+                        `<p class="text-xs text-zinc-400 mb-2"><i class="fa-regular fa-calendar mr-1"></i>${dStr} • Total: <strong class="text-emerald-400">${(session.totalVolume || 0).toLocaleString('es-CL')} kg</strong></p>${exHtml}`,
+                        `<button onclick="document.getElementById('modal-close').click()" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">Cerrar</button>`
+                    );
+                });
+            });
+
+            list.querySelectorAll('.btn-del-session').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = btn.dataset.delId;
+                    openModal(
+                        'Eliminar sesión',
+                        '<p class="text-zinc-300">¿Estás seguro de que quieres eliminar esta sesión del historial?</p>',
+                        `
+                            <button id="modal-cancel-del" class="px-4 py-2 rounded-xl bg-surface-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+                            <button id="modal-confirm-del" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Eliminar</button>
+                        `
+                    );
+                    document.getElementById('modal-cancel-del').onclick = closeModal;
+                    document.getElementById('modal-confirm-del').onclick = () => {
+                        savedSessions = savedSessions.filter(s => s.id !== id);
+                        saveSessionsToStorage();
+                        renderHistory();
+                        renderExercises();
+                        renderProgressByDay();
+                        closeModal();
+                        showToast('Sesión eliminada');
+                    };
+                });
+            });
+        }
+
+        // ==========================================
+        // 6. MEASUREMENTS (CM)
+        // ==========================================
+        function renderMeasurementInputs() {
+            const grid = document.getElementById('measurement-inputs-grid');
+            if (!grid || grid.children.length > 0) return;
+            grid.innerHTML = MEASUREMENT_FIELDS.map(f => `
+                <div>
+                    <label class="block text-[11px] font-medium text-zinc-400 mb-1">${f.label}</label>
+                    <input type="number" step="0.1" min="0" inputmode="decimal" enterkeyhint="next" id="meas-${f.key}" placeholder="cm"
+                        class="w-full bg-surface-950 border border-surface-800 focus:border-brand rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-600 focus:outline-none">
+                </div>
+            `).join('');
+
+            const sel = document.getElementById('meas-chart-select');
+            if (sel && sel.options.length === 0) {
+                sel.innerHTML = MEASUREMENT_FIELDS.map(f => `<option value="${f.key}">${f.label}</option>`).join('');
+                sel.addEventListener('change', renderMeasurementChart);
+            }
+        }
+
+        function renderMeasurementHistory() {
+            const list = document.getElementById('meas-history-list');
+            const count = document.getElementById('meas-history-count');
+            if (!list || !count) return;
+            count.textContent = `${savedMeasurements.length} ${savedMeasurements.length === 1 ? 'registro' : 'registros'}`;
+
+            if (savedMeasurements.length === 0) {
+                list.innerHTML = `<div class="bg-surface-900 border border-surface-800 rounded-2xl p-6 text-center text-xs text-zinc-500">Aún no has registrado medidas corporales.</div>`;
+                return;
+            }
+
+            list.innerHTML = [...savedMeasurements].reverse().map(entry => {
+                const chips = Object.entries(entry.values || {}).map(([k, v]) => {
+                    const meta = MEASUREMENT_FIELDS.find(f => f.key === k);
+                    const name = meta ? meta.label.replace(' (cm)', '') : k;
+                    return `<span class="text-[11px] bg-surface-950 border border-surface-800 rounded-lg px-2 py-1 text-zinc-200"><strong class="text-brand-light">${name}:</strong> ${v} cm</span>`;
+                }).join('');
+                return `
+                    <div class="bg-surface-900 border border-surface-800 rounded-2xl p-3.5 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-white">${entry.dateLabel}</span>
+                            <button data-del-meas="${entry.id}" class="btn-del-meas text-xs text-rose-400 hover:text-rose-300">Eliminar</button>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5">${chips}</div>
+                        ${entry.note ? `<p class="text-[11px] text-zinc-400 italic">${entry.note}</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            list.querySelectorAll('.btn-del-meas').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    savedMeasurements = savedMeasurements.filter(m => m.id !== btn.dataset.delMeas);
+                    saveMeasurementsToStorage();
+                    renderMeasurementHistory();
+                    renderMeasurementChart();
+                    updateStorageStats();
+                    showToast('Medida eliminada');
+                });
+            });
+        }
+
+        function renderMeasurementChart() {
+            const sel = document.getElementById('meas-chart-select');
+            const empty = document.getElementById('meas-chart-empty');
+            const canvas = document.getElementById('measurement-chart');
+            if (!sel || !canvas) return;
+            const key = sel.value || MEASUREMENT_FIELDS[0].key;
+
+            const points = [];
+            savedMeasurements.forEach(entry => {
+                if (entry.values && entry.values[key] !== undefined) {
+                    points.push({ label: entry.dateLabel, value: entry.values[key] });
+                }
+            });
+
+            if (points.length === 0) {
+                empty.classList.remove('hidden');
+                if (measChartInstance) { measChartInstance.destroy(); measChartInstance = null; }
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const ctx = canvas.getContext('2d');
+            if (measChartInstance) measChartInstance.destroy();
+            const meta = MEASUREMENT_FIELDS.find(f => f.key === key);
+
+            measChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: points.map(p => p.label),
+                    datasets: [{
+                        label: meta ? meta.label : 'cm',
+                        data: points.map(p => p.value),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                        borderWidth: 2.5,
+                        tension: 0.3,
+                        fill: true,
+                        pointBackgroundColor: '#10b981'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#a1a1aa', font: { size: 11 } } } },
+                    scales: {
+                        x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                        y: { ticks: { color: '#34d399', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                    }
+                }
+            });
+        }
+
+        document.getElementById('btn-save-measurements').addEventListener('click', () => {
+            const values = {};
+            let hasAny = false;
+            MEASUREMENT_FIELDS.forEach(f => {
+                const el = document.getElementById(`meas-${f.key}`);
+                const val = parseFloat(el?.value);
+                if (!isNaN(val) && val > 0) {
+                    values[f.key] = val;
+                    hasAny = true;
+                }
+            });
+            if (!hasAny) {
+                showToast('Ingresa al menos una medida en cm', true);
+                return;
+            }
+            const now = new Date();
+            const note = (document.getElementById('meas-note')?.value || '').trim();
+            savedMeasurements.push({
+                id: 'meas_' + Date.now(),
+                date: now.toISOString(),
+                dateLabel: now.toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }),
+                note,
+                values
+            });
+            saveMeasurementsToStorage();
+            MEASUREMENT_FIELDS.forEach(f => {
+                const el = document.getElementById(`meas-${f.key}`);
+                if (el) el.value = '';
+            });
+            const noteEl = document.getElementById('meas-note');
+            if (noteEl) noteEl.value = '';
+            renderMeasurementHistory();
+            renderMeasurementChart();
+            updateStorageStats();
+            showToast('¡Medidas guardadas!');
+        });
+
+        // ==========================================
+        // 7. PROGRESS BY DAY (ALL EXERCISES)
+        // ==========================================
+        function renderProgressDayTabs() {
+            const container = document.getElementById('progress-day-tabs');
+            if (!container) return;
+            container.innerHTML = ROUTINE.map(day => {
+                const active = day.id === activeProgressDayId;
+                return `
+                    <button data-pday="${day.id}" class="pday-tab flex-shrink-0 px-4 py-2 rounded-xl text-xs font-bold tracking-wide transition-all border ${
+                        active
+                            ? 'bg-brand border-brand text-white shadow-lg shadow-brand/20'
+                            : 'bg-surface-900 border-surface-800 text-zinc-400 hover:text-white hover:border-surface-700'
+                    }">
+                        ${day.shortName}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.pday-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeProgressDayId = btn.dataset.pday;
+                    renderProgressDayTabs();
+                    renderProgressByDay();
+                });
+            });
+        }
+
+        function renderProgressByDay() {
+            const container = document.getElementById('day-progress-charts');
+            if (!container) return;
+            dayChartInstances.forEach(c => c.destroy());
+            dayChartInstances = [];
+            container.innerHTML = '';
+
+            const day = ROUTINE.find(d => d.id === activeProgressDayId) || ROUTINE[0];
+            const daySessions = [...savedSessions].reverse().filter(s => s.dayId === day.id);
+            const allExercises = [];
+            day.groups.forEach(g => g.exercises.forEach(ex => allExercises.push(ex)));
+
+            allExercises.forEach((ex, idx) => {
+                const points = [];
+                daySessions.forEach(session => {
+                    const found = (session.exercises || []).find(e => e.name === ex.name);
+                    if (found && (found.maxWeight > 0 || found.volume > 0)) {
+                        points.push({
+                            label: new Date(session.date).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }),
+                            maxWeight: found.maxWeight || 0
+                        });
+                    }
+                });
+
+                const canvasId = `day-chart-${day.id}-${idx}`;
+                const lastText = points.length > 0
+                    ? `Último máx: <span class="text-emerald-400 font-semibold">${points[points.length - 1].maxWeight} kg</span>`
+                    : `<span class="text-zinc-500">Sin datos</span>`;
+
+                const card = document.createElement('div');
+                card.className = 'bg-surface-900 border border-surface-800 rounded-2xl p-4 space-y-2.5';
+                card.innerHTML = `
+                    <div>
+                        <h3 class="text-sm font-bold text-white">${idx + 1}. ${ex.name}</h3>
+                        <p class="text-[11px] text-zinc-400">Meta: ${ex.sets} × ${ex.reps} • ${lastText}</p>
+                    </div>
+                    ${points.length > 0
+                        ? `<div class="relative h-48 w-full bg-surface-950/50 rounded-xl p-2 border border-surface-800"><canvas id="${canvasId}"></canvas></div>`
+                        : `<div class="py-5 text-center text-xs text-zinc-500 bg-surface-950/40 rounded-xl border border-dashed border-surface-800">Aún no hay registros guardados para este ejercicio en ${day.fullName}.</div>`
+                    }
+                `;
+                container.appendChild(card);
+
+                if (points.length > 0) {
+                    const ctx = document.getElementById(canvasId).getContext('2d');
+                    const chart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: points.map(p => p.label),
+                            datasets: [{
+                                label: 'Peso Máx (kg)',
+                                data: points.map(p => p.maxWeight),
+                                borderColor: '#8b5cf6',
+                                backgroundColor: 'rgba(139, 92, 246, 0.15)',
+                                borderWidth: 2.5,
+                                tension: 0.3,
+                                fill: true,
+                                pointBackgroundColor: '#8b5cf6'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                                y: { ticks: { color: '#a78bfa', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+                            }
+                        }
+                    });
+                    dayChartInstances.push(chart);
+                }
+            });
+        }
+
+        // ==========================================
+        // 8. BACKUP (EXPORT / IMPORT JSON & CLEAR ALL)
+        // ==========================================
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+            const payload = {
+                app: 'Progreso Gym - Rutina 5 Días',
+                exportedAt: new Date().toISOString(),
+                drafts: currentDraft,
+                sessions: savedSessions,
+                measurements: savedMeasurements
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateTag = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `progreso_gym_rutina5dias_respaldo_${dateTag}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Respaldo JSON descargado');
+        });
+
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (Array.isArray(parsed.sessions)) savedSessions = parsed.sessions;
+                    if (parsed.drafts && typeof parsed.drafts === 'object') currentDraft = parsed.drafts;
+                    if (Array.isArray(parsed.measurements)) savedMeasurements = parsed.measurements;
+                    saveSessionsToStorage();
+                    saveDraftToStorage();
+                    saveMeasurementsToStorage();
+                    renderExercises();
+                    renderHistory();
+                    renderMeasurementHistory();
+                    renderMeasurementChart();
+                    renderProgressByDay();
+                    updateStorageStats();
+                    showToast(`¡Respaldo importado! (${savedSessions.length} sesiones)`);
+                } catch (err) {
+                    showToast('El archivo JSON no es válido', true);
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        document.getElementById('btn-delete-all').addEventListener('click', () => {
+            openModal(
+                'Borrar todos los datos',
+                '<p class="text-zinc-300">¿Estás seguro de que deseas eliminar <strong>todo tu historial, borradores y medidas</strong>? Te recomendamos exportar un respaldo JSON antes.</p>',
+                `
+                    <button id="modal-cancel-all" class="px-4 py-2 rounded-xl bg-surface-800 text-zinc-300 text-xs font-semibold">Cancelar</button>
+                    <button id="modal-confirm-all" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Sí, borrar todo</button>
+                `
+            );
+            document.getElementById('modal-cancel-all').onclick = closeModal;
+            document.getElementById('modal-confirm-all').onclick = () => {
+                currentDraft = {};
+                savedSessions = [];
+                savedMeasurements = [];
+                localStorage.removeItem(STORAGE_KEY_DRAFTS);
+                localStorage.removeItem(STORAGE_KEY_SESSIONS);
+                localStorage.removeItem(STORAGE_KEY_MEASUREMENTS);
+                updateStorageStats();
+                renderExercises();
+                renderHistory();
+                renderMeasurementHistory();
+                renderMeasurementChart();
+                renderProgressByDay();
+                closeModal();
+                showToast('Todos los datos fueron borrados');
+            };
+        });
+
+        // ==========================================
+        // 9. MAIN TABS & WEB AUDIO REST TIMER
+        // ==========================================
+        const tabWorkout = document.getElementById('tab-workout');
+        const tabHistory = document.getElementById('tab-history');
+        const tabMeasurements = document.getElementById('tab-measurements');
+        const tabProgress = document.getElementById('tab-progress');
+        const viewWorkout = document.getElementById('view-workout');
+        const viewHistory = document.getElementById('view-history');
+        const viewMeasurements = document.getElementById('view-measurements');
+        const viewProgress = document.getElementById('view-progress');
+
+        const activeTabClass = 'px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all bg-brand text-white shadow-sm flex items-center justify-center gap-1';
+        const inactiveTabClass = 'px-2 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all text-zinc-400 hover:text-white flex items-center justify-center gap-1';
+
+        function switchMainTab(target) {
+            viewWorkout.classList.add('hidden');
+            viewHistory.classList.add('hidden');
+            viewMeasurements.classList.add('hidden');
+            viewProgress.classList.add('hidden');
+            tabWorkout.className = inactiveTabClass;
+            tabHistory.className = inactiveTabClass;
+            tabMeasurements.className = inactiveTabClass;
+            tabProgress.className = inactiveTabClass;
+
+            if (target === 'workout') {
+                viewWorkout.classList.remove('hidden');
+                tabWorkout.className = activeTabClass;
+            } else if (target === 'history') {
+                viewHistory.classList.remove('hidden');
+                tabHistory.className = activeTabClass;
+                renderHistory();
+            } else if (target === 'measurements') {
+                viewMeasurements.classList.remove('hidden');
+                tabMeasurements.className = activeTabClass;
+                renderMeasurementInputs();
+                renderMeasurementHistory();
+                renderMeasurementChart();
+            } else {
+                viewProgress.classList.remove('hidden');
+                tabProgress.className = activeTabClass;
+                renderProgressDayTabs();
+                renderProgressByDay();
+                updateStorageStats();
+            }
+        }
+
+        tabWorkout.addEventListener('click', () => switchMainTab('workout'));
+        tabHistory.addEventListener('click', () => switchMainTab('history'));
+        tabMeasurements.addEventListener('click', () => switchMainTab('measurements'));
+        tabProgress.addEventListener('click', () => switchMainTab('progress'));
+
+        // Rest Timer
+        let timerSeconds = 90;
+        let timerDefault = 90;
+        let timerInterval = null;
+        let audioCtx = null;
+        const timerDisplay = document.getElementById('timer-display');
+        const timerToggle = document.getElementById('timer-toggle');
+        const timerReset = document.getElementById('timer-reset');
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function ensureAudioCtx() {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            if (!audioCtx) audioCtx = new AudioCtx();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+
+        function playTimerAlert() {
+            try {
+                const ctx = ensureAudioCtx();
+                if (!ctx) return;
+                const notes = [523.25, 659.25, 783.99];
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    const start = ctx.currentTime + i * 0.16;
+                    gain.gain.setValueAtTime(0.001, start);
+                    gain.gain.exponentialRampToValueAtTime(0.2, start + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.28);
+                });
+            } catch (e) {}
+        }
+
+        function updateTimerDisplay() {
+            timerDisplay.textContent = formatTime(timerSeconds);
+            if (timerSeconds === 0) {
+                timerDisplay.classList.add('text-emerald-400', 'border-emerald-500');
+            } else {
+                timerDisplay.classList.remove('text-emerald-400', 'border-emerald-500');
+            }
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerToggle.innerHTML = '<i class="fa-solid fa-play text-xs"></i>';
+        }
+
+        timerToggle.addEventListener('click', () => {
+            ensureAudioCtx();
+            if (timerInterval) {
+                stopTimer();
+            } else {
+                if (timerSeconds <= 0) timerSeconds = timerDefault;
+                timerToggle.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                    if (timerSeconds <= 0) {
+                        stopTimer();
+                        playTimerAlert();
+                        showToast('¡Descanso terminado! A la siguiente serie');
+                    }
+                }, 1000);
+            }
+        });
+
+        timerReset.addEventListener('click', () => {
+            stopTimer();
+            timerSeconds = timerDefault;
+            updateTimerDisplay();
+        });
+
+        document.querySelectorAll('.timer-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                stopTimer();
+                timerDefault = parseInt(btn.dataset.time, 10);
+                timerSeconds = timerDefault;
+                updateTimerDisplay();
+                document.querySelectorAll('.timer-preset').forEach(b => {
+                    b.className = 'timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors';
+                });
+                btn.className = 'timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand/20 text-brand-light border border-brand/40 transition-colors';
+            });
+        });
+
+        // ==========================================
+        // 10. INITIALIZE APP
+        // ==========================================
+        loadFromStorage();
+        renderDayTabs();
+        renderExercises();
+        renderHistory();
+        renderMeasurementInputs();
+        renderMeasurementHistory();
+        renderMeasurementChart();
+        renderProgressDayTabs();
+        renderProgressByDay();
+        updateStorageStats();
+    </script>
+</body>
+</html>
