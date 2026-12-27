@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Progreso Gym - Rutina 2</title>
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Progreso Gym - Rutina 2","short_name":"Gym 6D","display":"standalone","background_color":"#09090b","theme_color":"#8b5cf6","start_url":"."}'>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -129,6 +135,9 @@
                     <button data-time="90" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-brand/20 text-brand-light border border-brand/40 transition-colors">90s</button>
                     <button data-time="120" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">120s</button>
                     <button data-time="180" class="timer-preset px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 hover:bg-surface-700 text-zinc-300 transition-colors">180s</button>
+                    <button id="timer-auto-toggle" class="ml-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors" title="Iniciar temporizador al marcar serie">
+                        <i class="fa-solid fa-bolt mr-0.5"></i>Auto
+                    </button>
                 </div>
             </div>
         </div>
@@ -155,6 +164,9 @@
                 <div>
                     <span class="text-[11px] font-bold uppercase tracking-wider text-brand-light">Día de Entrenamiento</span>
                     <h2 id="day-title" class="text-xl font-extrabold text-white mt-0.5">LUNES – PECHO + BÍCEPS A</h2>
+                    <button id="btn-copy-last-session" class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 border border-surface-700 text-[11px] font-semibold text-zinc-200 transition-colors">
+                        <i class="fa-solid fa-copy text-brand-light"></i> Copiar última sesión
+                    </button>
                 </div>
                 <div class="flex items-center gap-4 bg-surface-950/60 px-3.5 py-2 rounded-xl border border-surface-800">
                     <div>
@@ -327,7 +339,7 @@
         const STORAGE_KEY_SESSIONS = 'progreso_gym_rutina2_sessions';
         const STORAGE_KEY_DAY = 'progreso_gym_rutina2_current_day';
         const STORAGE_KEY_MEASUREMENTS = 'progreso_gym_rutina2_measurements';
-
+        const STORAGE_KEY_ORDER = 'progreso_gym_rutina2_order';
         const MEASUREMENT_FIELDS = [
             { key: 'cuello', label: 'Cuello (cm)' },
             { key: 'hombros', label: 'Hombros (cm)' },
@@ -490,6 +502,7 @@
         let currentDraft = {};
         let savedSessions = [];
         let savedMeasurements = [];
+        let customOrder = {};
         let dayChartInstances = [];
         let measChartInstance = null;
         let draftBadgeTimer = null;
@@ -524,6 +537,13 @@
                 if (!Array.isArray(savedMeasurements)) savedMeasurements = [];
             } catch (e) {
                 savedMeasurements = [];
+            }
+
+            try {
+                const rawOrder = localStorage.getItem(STORAGE_KEY_ORDER);
+                customOrder = rawOrder ? JSON.parse(rawOrder) : {};
+            } catch (e) {
+                customOrder = {};
             }
 
             const savedDay = localStorage.getItem(STORAGE_KEY_DAY);
@@ -561,11 +581,25 @@
             }
         }
 
-        function updateStorageStats() {
-            const el = document.getElementById('storage-stats');
-            if (el) {
-                el.textContent = `${savedSessions.length} ${savedSessions.length === 1 ? 'sesión guardada' : 'sesiones guardadas'} • ${savedMeasurements.length} registros de medidas`;
-            }
+        function saveOrderToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(customOrder));
+            } catch (e) {}
+        }
+
+        function getOrderedExercises(dayId, group) {
+            const key = `${dayId}__${group.name}`;
+            const savedNames = customOrder[key];
+            if (!Array.isArray(savedNames) || savedNames.length === 0) return group.exercises;
+            const ordered = [];
+            savedNames.forEach(name => {
+                const found = group.exercises.find(e => e.name === name);
+                if (found) ordered.push(found);
+            });
+            group.exercises.forEach(e => {
+                if (!ordered.some(o => o.name === e.name)) ordered.push(e);
+            });
+            return ordered;
         }
 
         // ==========================================
@@ -575,11 +609,29 @@
             if (!currentDraft[dayId]) currentDraft[dayId] = {};
             if (!currentDraft[dayId][exName]) {
                 currentDraft[dayId][exName] = {
-                    sets: Array.from({ length: numSets }, () => ({ weight: '', reps: '', done: false })),
+                    sets: Array.from({ length: numSets }, () => ({ weight: '', reps: '', rpe: '', done: false })),
                     notes: ''
                 };
             }
             return currentDraft[dayId][exName];
+        }
+
+        function getBestWeightRecord(exName) {
+            let best = 0;
+            for (const session of savedSessions) {
+                if (!session.exercises) continue;
+                const found = session.exercises.find(e => e.name === exName);
+                if (found && found.maxWeight > best) best = found.maxWeight;
+            }
+            return best;
+        }
+
+        function calcEpley1RM(weight, reps) {
+            const w = parseFloat(weight) || 0;
+            const r = parseInt(reps, 10) || 0;
+            if (w <= 0 || r <= 0) return 0;
+            if (r === 1) return w;
+            return Math.round(w * (1 + r / 30) * 10) / 10;
         }
 
         function getLastPerformance(exName) {
@@ -662,8 +714,8 @@
 
             day.groups.forEach(group => {
                 group.exercises.forEach(ex => {
-                    totalSets += ex.sets;
                     const data = getDraftForExercise(currentDayId, ex.name, ex.sets);
+                    totalSets += data.sets.length;
                     data.sets.forEach(s => {
                         if (s.done) setsDone++;
                         const w = parseFloat(s.weight) || 0;
@@ -694,60 +746,93 @@
                         <div class="space-y-3">
                 `;
 
-                group.exercises.forEach(ex => {
+                const orderedExercises = getOrderedExercises(currentDayId, group);
+                orderedExercises.forEach((ex, exIdx) => {
                     const draft = getDraftForExercise(currentDayId, ex.name, ex.sets);
                     const lastPerf = getLastPerformance(ex.name);
+                    const bestRecord = getBestWeightRecord(ex.name);
+                    const currentMaxW = Math.max(...draft.sets.map(s => parseFloat(s.weight) || 0), 0);
+                    const isNewPR = bestRecord > 0 && currentMaxW > bestRecord;
                     const techBadge = ex.tech
                         ? `<span class="text-[10px] font-semibold bg-brand/20 text-brand-light border border-brand/30 px-2 py-0.5 rounded-md">${ex.tech}</span>`
+                        : '';
+                    const prBadge = isNewPR
+                        ? `<span class="text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded-md"><i class="fa-solid fa-trophy mr-1"></i>Nuevo PR</span>`
                         : '';
 
                     html += `
                         <div class="bg-surface-900 border border-surface-800 rounded-2xl p-3.5 space-y-3 shadow-sm">
-                            <div>
-                                <h4 class="text-sm sm:text-base font-bold text-white leading-snug">
-                                    <span class="text-brand-light mr-1">${exCounter}.</span>${ex.name}
-                                </h4>
-                                <div class="flex flex-wrap items-center gap-2 mt-1">
-                                    <span class="text-[11px] font-semibold bg-surface-800 text-zinc-300 px-2 py-0.5 rounded-md">
-                                        ${ex.sets} × ${ex.reps}
-                                    </span>
-                                    ${techBadge}
-                                    ${lastPerf ? `
-                                        <span class="text-[11px] text-brand-light/90 bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-md" title="${lastPerf.setsSummary}">
-                                            <i class="fa-solid fa-clock-rotate-left mr-1"></i>Últ: ${lastPerf.maxWeight > 0 ? lastPerf.maxWeight + 'kg' : ''} (${lastPerf.dateStr})
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="text-sm sm:text-base font-bold text-white leading-snug">
+                                        <span class="text-brand-light mr-1">${exCounter}.</span>${ex.name}
+                                    </h4>
+                                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                                        <span class="text-[11px] font-semibold bg-surface-800 text-zinc-300 px-2 py-0.5 rounded-md">
+                                            ${draft.sets.length} × ${ex.reps}
                                         </span>
-                                    ` : `
-                                        <span class="text-[11px] text-zinc-500 italic">Sin registro previo</span>
-                                    `}
+                                        ${techBadge}
+                                        ${prBadge}
+                                        ${lastPerf ? `
+                                            <span class="text-[11px] text-brand-light/90 bg-brand/10 border border-brand/20 px-2 py-0.5 rounded-md" title="${lastPerf.setsSummary}">
+                                                <i class="fa-solid fa-clock-rotate-left mr-1"></i>Últ: ${lastPerf.maxWeight > 0 ? lastPerf.maxWeight + 'kg' : ''} (${lastPerf.dateStr})
+                                            </span>
+                                        ` : `
+                                            <span class="text-[11px] text-zinc-500 italic">Sin registro previo</span>
+                                        `}
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1 flex-shrink-0">
+                                    <button data-move="up" data-group="${encodeURIComponent(group.name)}" data-idx="${exIdx}"
+                                        class="btn-move-ex w-7 h-7 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-300 flex items-center justify-center transition-colors ${exIdx === 0 ? 'opacity-30 pointer-events-none' : ''}" title="Subir ejercicio">
+                                        <i class="fa-solid fa-arrow-up text-[10px]"></i>
+                                    </button>
+                                    <button data-move="down" data-group="${encodeURIComponent(group.name)}" data-idx="${exIdx}"
+                                        class="btn-move-ex w-7 h-7 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-300 flex items-center justify-center transition-colors ${exIdx === orderedExercises.length - 1 ? 'opacity-30 pointer-events-none' : ''}" title="Bajar ejercicio">
+                                        <i class="fa-solid fa-arrow-down text-[10px]"></i>
+                                    </button>
                                 </div>
                             </div>
 
-                            <div class="grid grid-cols-12 gap-2 px-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-                                <div class="col-span-2 text-center">Serie</div>
-                                <div class="col-span-4 text-center">Peso (kg)</div>
-                                <div class="col-span-4 text-center">Reps</div>
-                                <div class="col-span-2 text-center">Listo</div>
+                            <div class="grid grid-cols-12 gap-1.5 px-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
+                                <div class="col-span-1 text-center">#</div>
+                                <div class="col-span-3 text-center">Peso</div>
+                                <div class="col-span-3 text-center">Reps</div>
+                                <div class="col-span-3 text-center">RIR</div>
+                                <div class="col-span-2 text-center">OK</div>
                             </div>
 
                             <div class="space-y-1.5">
                                 ${draft.sets.map((s, idx) => `
-                                    <div class="set-row grid grid-cols-12 gap-2 items-center p-1.5 rounded-xl border border-surface-800 bg-surface-950/60 transition-colors ${s.done ? 'set-row-completed' : ''}">
-                                        <div class="col-span-2 text-center text-xs font-bold text-zinc-400">${idx + 1}</div>
-                                        <div class="col-span-4">
-                                            <input type="number" step="0.5" min="0" inputmode="decimal" enterkeyhint="next" placeholder="0"
+                                    <div class="set-row grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl border border-surface-800 bg-surface-950/60 transition-colors ${s.done ? 'set-row-completed' : ''}">
+                                        <div class="col-span-1 text-center text-xs font-bold text-zinc-400">${idx + 1}</div>
+                                        <div class="col-span-3">
+                                            <input type="number" step="0.5" min="0" inputmode="decimal" enterkeyhint="next" placeholder="kg"
                                                 data-ex="${encodeURIComponent(ex.name)}" data-set="${idx}" data-field="weight"
                                                 value="${s.weight}"
-                                                class="set-input w-full bg-surface-900 border border-surface-700 focus:border-brand rounded-lg py-2 px-2 text-center text-sm font-bold text-white focus:outline-none">
+                                                class="set-input w-full bg-surface-900 border border-surface-700 focus:border-brand rounded-lg py-2 px-1 text-center text-sm font-bold text-white focus:outline-none">
                                         </div>
-                                        <div class="col-span-4">
+                                        <div class="col-span-3">
                                             <select
                                                 data-ex="${encodeURIComponent(ex.name)}" data-set="${idx}" data-field="reps"
-                                                class="set-input w-full bg-surface-900 border border-surface-700 focus:border-brand rounded-lg py-2 px-1 text-center text-sm font-bold text-white focus:outline-none">
+                                                class="set-input w-full bg-surface-900 border border-surface-700 focus:border-brand rounded-lg py-2 px-0.5 text-center text-sm font-bold text-white focus:outline-none">
                                                 <option value="">--</option>
                                                 ${Array.from({ length: 50 }, (_, i) => {
                                                     const val = i + 1;
                                                     return `<option value="${val}" ${String(s.reps) === String(val) ? 'selected' : ''}>${val}</option>`;
                                                 }).join('')}
+                                            </select>
+                                        </div>
+                                        <div class="col-span-3">
+                                            <select
+                                                data-ex="${encodeURIComponent(ex.name)}" data-set="${idx}" data-field="rpe"
+                                                class="set-input w-full bg-surface-900 border border-surface-700 focus:border-brand rounded-lg py-2 px-0.5 text-center text-xs font-semibold text-zinc-300 focus:outline-none">
+                                                <option value="">-</option>
+                                                <option value="0" ${String(s.rpe) === '0' ? 'selected' : ''}>RIR 0</option>
+                                                <option value="1" ${String(s.rpe) === '1' ? 'selected' : ''}>RIR 1</option>
+                                                <option value="2" ${String(s.rpe) === '2' ? 'selected' : ''}>RIR 2</option>
+                                                <option value="3" ${String(s.rpe) === '3' ? 'selected' : ''}>RIR 3</option>
+                                                <option value="4" ${String(s.rpe) === '4' ? 'selected' : ''}>RIR 4+</option>
                                             </select>
                                         </div>
                                         <div class="col-span-2 flex justify-center">
@@ -762,6 +847,15 @@
                                         </div>
                                     </div>
                                 `).join('')}
+                            </div>
+
+                            <div class="flex items-center justify-between gap-2 pt-0.5">
+                                <button data-add-set="${encodeURIComponent(ex.name)}" class="btn-add-set flex-1 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-300 text-[11px] font-semibold transition-colors">
+                                    <i class="fa-solid fa-plus mr-1 text-emerald-400"></i>Serie
+                                </button>
+                                <button data-rem-set="${encodeURIComponent(ex.name)}" class="btn-rem-set flex-1 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-300 text-[11px] font-semibold transition-colors ${draft.sets.length <= 1 ? 'opacity-40 pointer-events-none' : ''}">
+                                    <i class="fa-solid fa-minus mr-1 text-rose-400"></i>Serie
+                                </button>
                             </div>
 
                             <input type="text" placeholder="Notas (sensaciones, agarre, ajuste...)"
@@ -803,6 +897,13 @@
 
                     updateDayStats();
                     saveDraftToStorage();
+                    if (field === 'weight') {
+                        const best = getBestWeightRecord(exName);
+                        if (best > 0 && parseFloat(newVal) > best) {
+                            renderExercises();
+                            showToast(`🏆 ¡Nuevo PR en ${exName}! (${newVal} kg)`);
+                        }
+                    }
                 });
             });
 
@@ -813,10 +914,42 @@
                     const isDone = e.target.checked;
                     currentDraft[currentDayId][exName].sets[setIdx].done = isDone;
                     const row = e.target.closest('.set-row');
-                    if (isDone) row.classList.add('set-row-completed');
-                    else row.classList.remove('set-row-completed');
+                    if (isDone) {
+                        row.classList.add('set-row-completed');
+                        if (timerAutoStart) {
+                            stopTimer();
+                            timerSeconds = timerDefault;
+                            updateTimerDisplay();
+                            startTimer();
+                        }
+                    } else {
+                        row.classList.remove('set-row-completed');
+                    }
                     updateDayStats();
                     saveDraftToStorage();
+                });
+            });
+
+            exercisesContainer.querySelectorAll('.btn-add-set').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const exName = decodeURIComponent(btn.dataset.addSet);
+                    const sets = currentDraft[currentDayId][exName].sets;
+                    const last = sets[sets.length - 1] || { weight: '', reps: '', rpe: '' };
+                    sets.push({ weight: last.weight, reps: last.reps, rpe: '', done: false });
+                    saveDraftToStorage();
+                    renderExercises();
+                });
+            });
+
+            exercisesContainer.querySelectorAll('.btn-rem-set').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const exName = decodeURIComponent(btn.dataset.remSet);
+                    const sets = currentDraft[currentDayId][exName].sets;
+                    if (sets.length > 1) {
+                        sets.pop();
+                        saveDraftToStorage();
+                        renderExercises();
+                    }
                 });
             });
 
@@ -825,6 +958,23 @@
                     const exName = decodeURIComponent(e.target.dataset.ex);
                     currentDraft[currentDayId][exName].notes = e.target.value;
                     saveDraftToStorage();
+                });
+            });
+
+            exercisesContainer.querySelectorAll('.btn-move-ex').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const groupName = decodeURIComponent(btn.dataset.group);
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    const dir = btn.dataset.move;
+                    const group = day.groups.find(g => g.name === groupName);
+                    if (!group) return;
+                    const ordered = getOrderedExercises(currentDayId, group).map(e => e.name);
+                    const targetIdx = dir === 'up' ? idx - 1 : idx + 1;
+                    if (targetIdx < 0 || targetIdx >= ordered.length) return;
+                    [ordered[idx], ordered[targetIdx]] = [ordered[targetIdx], ordered[idx]];
+                    customOrder[`${currentDayId}__${groupName}`] = ordered;
+                    saveOrderToStorage();
+                    renderExercises();
                 });
             });
 
@@ -855,6 +1005,7 @@
                         sets: draft.sets.map(s => ({
                             weight: s.weight === '' ? '' : parseFloat(s.weight),
                             reps: s.reps === '' ? '' : parseInt(s.reps, 10),
+                            rpe: s.rpe || '',
                             done: !!s.done
                         })),
                         notes: (draft.notes || '').trim(),
@@ -903,43 +1054,70 @@
             };
         });
 
+        document.getElementById('btn-copy-last-session').addEventListener('click', () => {
+            const lastSession = savedSessions.find(s => s.dayId === currentDayId);
+            if (!lastSession || !lastSession.exercises) {
+                showToast('No hay una sesión previa de este día', true);
+                return;
+            }
+            const day = ROUTINE.find(d => d.id === currentDayId);
+            if (!currentDraft[currentDayId]) currentDraft[currentDayId] = {};
+            day.groups.forEach(group => {
+                group.exercises.forEach(ex => {
+                    const prev = lastSession.exercises.find(e => e.name === ex.name);
+                    if (prev && Array.isArray(prev.sets) && prev.sets.length > 0) {
+                        currentDraft[currentDayId][ex.name] = {
+                            sets: prev.sets.map(s => ({
+                                weight: s.weight === '' ? '' : String(s.weight),
+                                reps: s.reps === '' ? '' : String(s.reps),
+                                rpe: s.rpe || '',
+                                done: false
+                            })),
+                            notes: prev.notes || ''
+                        };
+                    }
+                });
+            });
+            saveDraftToStorage();
+            renderExercises();
+            showToast('Pesos y reps copiados de la última sesión');
+        });
+
         // ==========================================
-        // 5. HISTORY RENDERING
+        // 5. HISTORY & STORAGE STATS
         // ==========================================
+        function updateStorageStats() {
+            const stats = document.getElementById('storage-stats');
+            if (stats) {
+                stats.textContent = `${savedSessions.length} sesiones • ${savedMeasurements.length} registros de medidas • Autoguardado activo`;
+            }
+        }
+
         function renderHistory() {
             const list = document.getElementById('history-list');
-            document.getElementById('total-sessions-count').textContent = `${savedSessions.length} ${savedSessions.length === 1 ? 'sesión' : 'sesiones'}`;
+            const countEl = document.getElementById('total-sessions-count');
+            if (!list || !countEl) return;
+
+            countEl.textContent = `${savedSessions.length} ${savedSessions.length === 1 ? 'sesión' : 'sesiones'}`;
 
             if (savedSessions.length === 0) {
-                list.innerHTML = `
-                    <div class="bg-surface-900 border border-surface-800 rounded-2xl p-8 text-center text-zinc-500">
-                        <i class="fa-solid fa-dumbbell text-3xl mb-3 opacity-30"></i>
-                        <p class="text-sm font-medium">Aún no has guardado ninguna sesión.</p>
-                        <p class="text-xs mt-1">Completa tu entrenamiento y presiona "Guardar Sesión".</p>
-                    </div>
-                `;
+                list.innerHTML = `<div class="bg-surface-900 border border-surface-800 rounded-2xl p-6 text-center text-xs text-zinc-500">Aún no has guardado ninguna sesión.</div>`;
                 return;
             }
 
-            list.innerHTML = savedSessions.map(s => {
-                const d = new Date(s.date);
-                const dateFormatted = d.toLocaleDateString('es-CL', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            list.innerHTML = savedSessions.map(session => {
+                const dateObj = new Date(session.date);
+                const dateStr = dateObj.toLocaleDateString('es-CL', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+                const exCount = (session.exercises || []).length;
                 return `
-                    <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 flex items-center justify-between gap-3 hover:border-surface-700 transition-colors">
-                        <div class="min-w-0">
-                            <p class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">${dateFormatted}</p>
-                            <h4 class="text-sm font-bold text-white truncate mt-0.5">${s.dayName}</h4>
-                            <p class="text-xs font-semibold text-emerald-400 mt-1">
-                                <i class="fa-solid fa-weight-hanging mr-1"></i> ${(s.totalVolume || 0).toLocaleString('es-CL')} kg levantados
-                            </p>
+                    <div class="bg-surface-900 border border-surface-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-white">${session.dayName || session.dayId}</h3>
+                            <p class="text-[11px] text-zinc-400 mt-0.5">${dateStr} • ${exCount} ejercicios • <span class="text-emerald-400 font-semibold">${(session.totalVolume || 0).toLocaleString('es-CL')} kg</span></p>
                         </div>
-                        <div class="flex items-center gap-2 flex-shrink-0">
-                            <button data-view-id="${s.id}" class="btn-view-session px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-white text-xs font-semibold transition-colors">
-                                Ver
-                            </button>
-                            <button data-del-id="${s.id}" class="btn-del-session w-9 h-9 rounded-xl bg-surface-800 hover:bg-rose-600/20 text-zinc-400 hover:text-rose-400 flex items-center justify-center transition-colors" title="Eliminar sesión">
-                                <i class="fa-solid fa-trash-can text-xs"></i>
-                            </button>
+                        <div class="flex items-center gap-2">
+                            <button data-view-id="${session.id}" class="btn-view-session px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-semibold text-zinc-200">Ver</button>
+                            <button data-del-id="${session.id}" class="btn-del-session px-3 py-1.5 rounded-lg bg-rose-600/15 hover:bg-rose-600/25 border border-rose-500/30 text-xs font-semibold text-rose-400">Borrar</button>
                         </div>
                     </div>
                 `;
@@ -947,31 +1125,20 @@
 
             list.querySelectorAll('.btn-view-session').forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const session = savedSessions.find(x => x.id === btn.dataset.viewId);
+                    const session = savedSessions.find(s => s.id === btn.dataset.viewId);
                     if (!session) return;
-                    const dStr = new Date(session.date).toLocaleString('es-CL');
-                    const exHtml = (session.exercises || []).map(ex => {
-                        const setsStr = (ex.sets || []).map((st, i) => `
-                            <span class="inline-block bg-surface-950 border ${st.done ? 'border-emerald-500/40 text-emerald-300' : 'border-surface-800 text-zinc-400'} rounded-lg px-2 py-1 text-[11px] font-mono">
-                                S${i + 1}: ${st.weight || 0}kg × ${st.reps || 0}
-                            </span>
-                        `).join(' ');
+                    const body = (session.exercises || []).map(ex => {
+                        const setsTxt = (ex.sets || []).map((s, i) => `S${i + 1}: ${s.weight || 0}kg × ${s.reps || 0}${s.rpe !== '' ? ` (RIR ${s.rpe})` : ''}`).join(' • ');
                         return `
-                            <div class="bg-surface-950/60 border border-surface-800 rounded-xl p-3 space-y-1.5">
-                                <div class="flex justify-between items-start gap-2">
-                                    <p class="font-bold text-white text-xs">${ex.name}</p>
-                                    <span class="text-[11px] font-semibold text-emerald-400">${ex.volume || 0} kg</span>
-                                </div>
-                                <div class="flex flex-wrap gap-1.5">${setsStr}</div>
-                                ${ex.notes ? `<p class="text-[11px] text-zinc-400 italic"><i class="fa-regular fa-note-sticky mr-1"></i>${ex.notes}</p>` : ''}
+                            <div class="p-2.5 rounded-xl bg-surface-950 border border-surface-800">
+                                <p class="text-xs font-bold text-white">${ex.name}</p>
+                                <p class="text-[11px] text-zinc-400 mt-0.5">${setsTxt || 'Sin series'}</p>
+                                ${ex.notes ? `<p class="text-[11px] text-brand-light italic mt-1">${ex.notes}</p>` : ''}
                             </div>
                         `;
                     }).join('');
-                    openModal(
-                        session.dayName,
-                        `<p class="text-xs text-zinc-400 mb-2"><i class="fa-regular fa-calendar mr-1"></i>${dStr} • Total: <strong class="text-emerald-400">${(session.totalVolume || 0).toLocaleString('es-CL')} kg</strong></p>${exHtml}`,
-                        `<button onclick="document.getElementById('modal-close').click()" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">Cerrar</button>`
-                    );
+                    openModal(session.dayName || 'Detalle de sesión', `<div class="space-y-2">${body}</div>`, `<button id="modal-ok-view" class="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">Cerrar</button>`);
+                    document.getElementById('modal-ok-view').onclick = closeModal;
                 });
             });
 
@@ -1196,16 +1363,22 @@
                 daySessions.forEach(session => {
                     const found = (session.exercises || []).find(e => e.name === ex.name);
                     if (found && (found.maxWeight > 0 || found.volume > 0)) {
+                        let best1RM = 0;
+                        (found.sets || []).forEach(st => {
+                            const rm = calcEpley1RM(st.weight, st.reps);
+                            if (rm > best1RM) best1RM = rm;
+                        });
                         points.push({
                             label: new Date(session.date).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' }),
-                            maxWeight: found.maxWeight || 0
+                            maxWeight: found.maxWeight || 0,
+                            est1RM: best1RM
                         });
                     }
                 });
 
                 const canvasId = `day-chart-${day.id}-${idx}`;
                 const lastText = points.length > 0
-                    ? `Último máx: <span class="text-emerald-400 font-semibold">${points[points.length - 1].maxWeight} kg</span>`
+                    ? `Últ. máx: <span class="text-emerald-400 font-semibold">${points[points.length - 1].maxWeight} kg</span> • 1RM est.: <span class="text-amber-300 font-semibold">${points[points.length - 1].est1RM} kg</span>`
                     : `<span class="text-zinc-500">Sin datos</span>`;
 
                 const card = document.createElement('div');
@@ -1228,21 +1401,33 @@
                         type: 'line',
                         data: {
                             labels: points.map(p => p.label),
-                            datasets: [{
-                                label: 'Peso Máx (kg)',
-                                data: points.map(p => p.maxWeight),
-                                borderColor: '#8b5cf6',
-                                backgroundColor: 'rgba(139, 92, 246, 0.15)',
-                                borderWidth: 2.5,
-                                tension: 0.3,
-                                fill: true,
-                                pointBackgroundColor: '#8b5cf6'
-                            }]
+                            datasets: [
+                                {
+                                    label: 'Peso Máx (kg)',
+                                    data: points.map(p => p.maxWeight),
+                                    borderColor: '#8b5cf6',
+                                    backgroundColor: 'rgba(139, 92, 246, 0.15)',
+                                    borderWidth: 2.5,
+                                    tension: 0.3,
+                                    fill: true,
+                                    pointBackgroundColor: '#8b5cf6'
+                                },
+                                {
+                                    label: '1RM Est. (kg)',
+                                    data: points.map(p => p.est1RM),
+                                    borderColor: '#f59e0b',
+                                    borderDash: [4, 4],
+                                    borderWidth: 2,
+                                    tension: 0.3,
+                                    fill: false,
+                                    pointBackgroundColor: '#f59e0b'
+                                }
+                            ]
                         },
                         options: {
                             responsive: true,
                             maintainAspectRatio: false,
-                            plugins: { legend: { display: false } },
+                            plugins: { legend: { labels: { color: '#a1a1aa', font: { size: 10 } } } },
                             scales: {
                                 x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
                                 y: { ticks: { color: '#a78bfa', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
@@ -1391,10 +1576,12 @@
         let timerSeconds = 90;
         let timerDefault = 90;
         let timerInterval = null;
+        let timerAutoStart = true;
         let audioCtx = null;
         const timerDisplay = document.getElementById('timer-display');
         const timerToggle = document.getElementById('timer-toggle');
         const timerReset = document.getElementById('timer-reset');
+        const timerAutoBtn = document.getElementById('timer-auto-toggle');
 
         function formatTime(sec) {
             const m = Math.floor(sec / 60).toString().padStart(2, '0');
@@ -1447,22 +1634,37 @@
             timerToggle.innerHTML = '<i class="fa-solid fa-play text-xs"></i>';
         }
 
-        timerToggle.addEventListener('click', () => {
+        function startTimer() {
             ensureAudioCtx();
+            if (timerInterval) return;
+            if (timerSeconds <= 0) timerSeconds = timerDefault;
+            timerToggle.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                updateTimerDisplay();
+                if (timerSeconds <= 0) {
+                    stopTimer();
+                    playTimerAlert();
+                    showToast('¡Descanso terminado! A la siguiente serie');
+                }
+            }, 1000);
+        }
+
+        timerAutoBtn.addEventListener('click', () => {
+            timerAutoStart = !timerAutoStart;
+            if (timerAutoStart) {
+                timerAutoBtn.className = 'ml-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors';
+            } else {
+                timerAutoBtn.className = 'ml-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-surface-800 text-zinc-400 border border-surface-700 transition-colors';
+            }
+            showToast(timerAutoStart ? 'Autoinicio activado' : 'Autoinicio desactivado');
+        });
+
+        timerToggle.addEventListener('click', () => {
             if (timerInterval) {
                 stopTimer();
             } else {
-                if (timerSeconds <= 0) timerSeconds = timerDefault;
-                timerToggle.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
-                timerInterval = setInterval(() => {
-                    timerSeconds--;
-                    updateTimerDisplay();
-                    if (timerSeconds <= 0) {
-                        stopTimer();
-                        playTimerAlert();
-                        showToast('¡Descanso terminado! A la siguiente serie');
-                    }
-                }, 1000);
+                startTimer();
             }
         });
 
